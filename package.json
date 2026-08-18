@@ -1,0 +1,17 @@
+{
+  "name": "actionable-insight-platform",
+  "private": true,
+  "scripts": {
+    "up":      "bash start.sh",
+    "down":    "bash stop.sh",
+    "dev":     "concurrently --names \"DB,API,WEB\" --prefix-colors \"cyan,green,magenta\" \"npm run db\" \"npm run api\" \"npm run web\"",
+    "db":      "docker compose -f backend/docker-compose.yml up -d && docker compose -f backend/docker-compose.yml logs -f",
+    "api":     "cd backend && node node_modules/.bin/ts-node-dev --respawn --transpile-only src/index.ts",
+    "web":     "cd web && node node_modules/.bin/vite --port 5173",
+    "migrate": "cd backend && node node_modules/.bin/ts-node src/db/postgres/migrate.ts",
+    "logs":    "docker compose -f backend/docker-compose.yml logs -f"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

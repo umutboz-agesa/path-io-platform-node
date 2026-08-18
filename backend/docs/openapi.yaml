@@ -1,0 +1,478 @@
+openapi: 3.0.3
+info:
+  title: Mobile Insight Platform API
+  description: |
+    iOS ve Android uygulamalardan gerçek zamanlı ekran event'lerini toplayan,
+    web portalinde canlı olarak gösteren ve operatörlerin belirli cihazlara
+    anlık "actionable insight" göndermesine olanak tanıyan platform REST API'si.
+
+    ## Kimlik Doğrulama
+    - **Portal endpoints** (ileride): `Authorization: Bearer <jwt_token>`
+    - **SDK endpoints** (ileride): `X-API-Key: <api_key>`
+    - Faz 1–2'de auth zorunlu değil.
+
+    ## Hata Formatı
+    Tüm hata yanıtları `{ "error": { "code", "message", "details?" } }` formatındadır.
+  version: "1.0.0"
+  contact:
+    name: Mobile Insight Platform
+
+servers:
+  - url: http://localhost:3000
+    description: Geliştirme ortamı
+
+tags:
+  - name: Apps
+    description: Uygulama yönetimi (CRUD + SDK config)
+
+paths:
+  /api/apps:
+    post:
+      tags: [Apps]
+      summary: Yeni uygulama oluştur
+      description: |
+        Yeni bir uygulama kaydı oluşturur.
+        Otomatik olarak 64 karakterlik hex `api_key` üretilir.
+      operationId: createApp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppRequest'
+            examples:
+              minimal:
+                summary: Minimal örnek
+                value:
+                  name: "My App"
+                  platforms: ["ios", "android"]
+              full:
+                summary: Tam örnek
+                value:
+                  name: "My App"
+                  platforms: ["ios", "android"]
+                  bundleId: "com.example.myapp"
+                  config:
+                    flush_interval_ms: 3000
+                    batch_size: 20
+      responses:
+        '201':
+          description: Uygulama başarıyla oluşturuldu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/App'
+              example:
+                id: "737fb2df-6812-468d-9f70-ca1e70fed76f"
+                name: "My App"
+                apiKey: "173c3d5aa31946390d93880a409e024608cadf1f413a59cdb14d04bb3b20617f"
+                bundleId: "com.example.myapp"
+                platforms: ["ios", "android"]
+                config: { flush_interval_ms: 3000, batch_size: 20 }
+                isActive: true
+                createdAt: "2026-04-22T11:46:28.822Z"
+                updatedAt: "2026-04-22T11:46:28.822Z"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+    get:
+      tags: [Apps]
+      summary: Uygulama listesi
+      description: Aktif uygulamaları sayfalı listeler.
+      operationId: listApps
+      parameters:
+        - name: page
+          in: query
+          description: Sayfa numarası
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Sayfa başına kayıt sayısı
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          description: İsme göre arama (case-insensitive, contains)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sayfalı uygulama listesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppListResponse'
+              example:
+                data:
+                  - id: "737fb2df-6812-468d-9f70-ca1e70fed76f"
+                    name: "My App"
+                    apiKey: "173c3d5a..."
+                    bundleId: null
+                    platforms: ["ios", "android"]
+                    config: {}
+                    isActive: true
+                    createdAt: "2026-04-22T11:46:28.822Z"
+                    updatedAt: "2026-04-22T11:46:28.822Z"
+                meta:
+                  page: 1
+                  limit: 20
+                  total: 1
+
+  /api/apps/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Uygulama UUID
+        schema:
+          type: string
+          format: uuid
+          example: "737fb2df-6812-468d-9f70-ca1e70fed76f"
+
+    get:
+      tags: [Apps]
+      summary: Uygulama detayı
+      description: Belirtilen ID'ye sahip aktif uygulamayı döner.
+      operationId: getApp
+      responses:
+        '200':
+          description: Uygulama detayı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/App'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Apps]
+      summary: Uygulamayı güncelle
+      description: |
+        Uygulamanın `name`, `platforms` veya `config` alanlarını günceller.
+        Sadece gönderilen alanlar değiştirilir (partial update).
+      operationId: updateApp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAppRequest'
+            example:
+              name: "My App v2"
+              config:
+                flush_interval_ms: 5000
+                batch_size: 50
+      responses:
+        '200':
+          description: Güncellenmiş uygulama
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/App'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Apps]
+      summary: Uygulamayı sil (soft delete)
+      description: |
+        Uygulamayı `isActive: false` yaparak soft-delete uygular.
+        Veriler ve bağlı kayıtlar silinmez.
+      operationId: deleteApp
+      responses:
+        '204':
+          description: Başarıyla silindi (body yok)
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/apps/{id}/sdk-config:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Uygulama UUID
+        schema:
+          type: string
+          format: uuid
+          example: "737fb2df-6812-468d-9f70-ca1e70fed76f"
+
+    get:
+      tags: [Apps]
+      summary: SDK yapılandırması
+      description: |
+        SDK'nın uygulama başlangıcında çektiği yapılandırma endpoint'i.
+        `api_key`, uygulama `config` ve tanımlı ekran listesini döner.
+        Genellikle SDK tarafından HTTP ile çekilir, ardından WS bağlantısı kurulur.
+      operationId: getSdkConfig
+      responses:
+        '200':
+          description: SDK yapılandırması
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkConfigResponse'
+              example:
+                api_key: "173c3d5aa31946390d93880a409e024608cadf1f413a59cdb14d04bb3b20617f"
+                config:
+                  flush_interval_ms: 3000
+                  batch_size: 20
+                screens:
+                  - id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    appId: "737fb2df-6812-468d-9f70-ca1e70fed76f"
+                    parentId: null
+                    name: "HomeScreen"
+                    displayName: "Ana Sayfa"
+                    metadata: {}
+                    createdAt: "2026-04-22T10:00:00.000Z"
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    App:
+      type: object
+      required:
+        - id
+        - name
+        - apiKey
+        - platforms
+        - config
+        - isActive
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Benzersiz uygulama kimliği
+          example: "737fb2df-6812-468d-9f70-ca1e70fed76f"
+        name:
+          type: string
+          description: Uygulama adı
+          example: "My App"
+        apiKey:
+          type: string
+          description: SDK kimlik doğrulaması için 64 karakter hex anahtar
+          example: "173c3d5aa31946390d93880a409e024608cadf1f413a59cdb14d04bb3b20617f"
+        bundleId:
+          type: string
+          nullable: true
+          description: iOS bundle ID veya Android package name
+          example: "com.example.myapp"
+        platforms:
+          type: array
+          items:
+            type: string
+            enum: [ios, android]
+          description: Desteklenen platformlar
+          example: ["ios", "android"]
+        config:
+          type: object
+          additionalProperties: true
+          description: SDK'ya iletilen uygulama yapılandırması
+          example: { flush_interval_ms: 3000, batch_size: 20 }
+        isActive:
+          type: boolean
+          description: Soft-delete bayrağı
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-22T11:46:28.822Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-04-22T12:00:00.000Z"
+
+    CreateAppRequest:
+      type: object
+      required:
+        - name
+        - platforms
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "My App"
+        platforms:
+          type: array
+          items:
+            type: string
+            enum: [ios, android]
+          minItems: 1
+          example: ["ios", "android"]
+        bundleId:
+          type: string
+          example: "com.example.myapp"
+        config:
+          type: object
+          additionalProperties: true
+          example: { flush_interval_ms: 3000 }
+
+    UpdateAppRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "My App v2"
+        platforms:
+          type: array
+          items:
+            type: string
+            enum: [ios, android]
+          example: ["ios"]
+        config:
+          type: object
+          additionalProperties: true
+          example: { flush_interval_ms: 5000 }
+
+    AppListResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/App'
+        meta:
+          type: object
+          required:
+            - page
+            - limit
+            - total
+          properties:
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 20
+            total:
+              type: integer
+              description: Toplam kayıt sayısı (tüm sayfalar)
+              example: 42
+
+    Screen:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          example: "HomeScreen"
+        displayName:
+          type: string
+          example: "Ana Sayfa"
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+
+    SdkConfigResponse:
+      type: object
+      required:
+        - api_key
+        - config
+        - screens
+      properties:
+        api_key:
+          type: string
+          example: "173c3d5aa31946390d93880a409e024608cadf1f413a59cdb14d04bb3b20617f"
+        config:
+          type: object
+          additionalProperties: true
+          example: { flush_interval_ms: 3000, batch_size: 20 }
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Screen'
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              enum:
+                - NOT_FOUND
+                - BAD_REQUEST
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - CONFLICT
+                - INTERNAL_ERROR
+              example: "NOT_FOUND"
+            message:
+              type: string
+              example: "App not found"
+            details:
+              nullable: true
+              description: Validation hatalarında Zod hata dizisi
+
+  responses:
+    NotFound:
+      description: Kaynak bulunamadı
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: "NOT_FOUND"
+              message: "App not found"
+
+    ValidationError:
+      description: Şema doğrulama hatası
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: "VALIDATION_ERROR"
+              message: "Validation failed"
+              details:
+                - code: "too_small"
+                  path: ["name"]
+                  message: "String must contain at least 1 character(s)"
+
+    Unauthorized:
+      description: Geçersiz kimlik bilgisi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: "UNAUTHORIZED"
+              message: "Unauthorized"

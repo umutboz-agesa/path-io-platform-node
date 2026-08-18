@@ -1,0 +1,33 @@
+# Bağımlılıklar
+node_modules/
+
+# Java projesi AYRI bir repodur (github.com/umutboz-agesa/path-io-backend-java).
+# Buraya dahil edilirse git onu "embedded repository" olarak görür ve içeriği izlenmez.
+java-backend/
+
+# Ortam dosyaları — DB bağlantısı ve JWT_SECRET içerir, repoya girmez.
+# Şablon için backend/.env.example kullanılır.
+.env
+.env.local
+*.env.local
+
+# Build çıktıları
+dist/
+build/
+.vite/
+
+# Loglar ve geçici dosyalar
+*.log
+npm-debug.log*
+.DS_Store
+
+# Editör
+.idea/
+.vscode/
+*.iml
+
+# Word geçici dosyaları
+~$*.docx
+
+# Claude Code makineye özel izin dosyası (settings.json paylaşılır, .local paylaşılmaz)
+.claude/settings.local.json

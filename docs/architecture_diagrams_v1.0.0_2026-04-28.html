@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AppInsight Mimari & Feature Matrix — v1.0.0 (2026-06-15)</title>
+<!-- Mermaid: primary CDN with unpkg fallback -->
+<script>
+  (function loadMermaid() {
+    var sources = [
+      'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js',
+      'https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js'
+    ];
+    var i = 0;
+    function tryLoad() {
+      if (i >= sources.length) {
+        document.addEventListener('DOMContentLoaded', function () {
+          document.querySelectorAll('.mermaid').forEach(function (el) {
+            el.innerHTML = '<div style="padding:24px;color:#dc2626;font-family:monospace;">⚠️ Mermaid CDN yüklenemedi — internet bağlantısı kontrol edin.</div>';
+          });
+        });
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = sources[i++];
+      s.onload = function () { window.__mermaidLoaded = true; };
+      s.onerror = function () { tryLoad(); };
+      document.head.appendChild(s);
+    }
+    tryLoad();
+  })();
+</script>
+<!-- svg-pan-zoom for interactive zoom -->
+<script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"
+        onerror="this.onerror=null;this.src='https://unpkg.com/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js'"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-2: #1e293b;
+    --panel: #ffffff;
+    --panel-border: #e2e8f0;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --accent: #2563eb;
+    --accent-2: #7c3aed;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --err: #dc2626;
+    --code-bg: #f1f5f9;
+    --code-ink: #0f172a;
+    --chip-ios: #0ea5e9;
+    --chip-be:  #16a34a;
+    --chip-web: #7c3aed;
+    --chip-db:  #ea580c;
+    --chip-redis: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #4338ca 100%);
+    color: #fff;
+    padding: 56px 32px 48px;
+  }
+  header.hero .wrap { max-width: 1200px; margin: 0 auto; }
+  header.hero h1 {
+    font-size: 38px; margin: 0 0 8px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  header.hero .subtitle {
+    color: #cbd5e1; font-size: 17px; margin: 0 0 18px;
+  }
+  header.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  header.hero .badge {
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    backdrop-filter: blur(6px);
+  }
+  nav.toc {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 12px 32px;
+  }
+  nav.toc .wrap {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; gap: 18px; flex-wrap: wrap;
+    font-size: 13px;
+  }
+  nav.toc a {
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-weight: 500;
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+    transition: all .15s;
+  }
+  nav.toc a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px; }
+  section.card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 28px 32px 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04), 0 8px 24px rgba(15,23,42,0.04);
+  }
+  section.card h2 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  section.card .lede {
+    color: var(--ink-muted);
+    margin: 0 0 22px;
+    font-size: 15px;
+  }
+  .diagram-wrap {
+    position: relative;
+    background: #fafafa;
+    border: 1px dashed var(--panel-border);
+    border-radius: 12px;
+    padding: 20px;
+    overflow: auto;
+    text-align: center;
+    min-height: 320px;
+  }
+  .diagram-wrap .mermaid {
+    min-height: 280px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .diagram-wrap .mermaid svg {
+    max-width: 100%;
+    height: auto !important;
+    min-height: 280px;
+  }
+  .diagram-toolbar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 6px;
+    z-index: 5;
+    opacity: 0.85;
+  }
+  .diagram-toolbar button {
+    background: #fff;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05);
+    transition: all .12s;
+  }
+  .diagram-toolbar button:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Fullscreen zoom modal */
+  .zoom-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.92);
+    z-index: 1000;
+    flex-direction: column;
+  }
+  .zoom-modal.open { display: flex; }
+  .zoom-modal-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+  }
+  .zoom-modal-title { font-weight: 600; font-size: 14px; }
+  .zoom-modal-controls { display: flex; gap: 8px; }
+  .zoom-modal-controls button {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.20);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .zoom-modal-controls button:hover {
+    background: rgba(255,255,255,0.22);
+  }
+  .zoom-modal-controls button.close {
+    background: var(--err);
+    border-color: var(--err);
+  }
+  .zoom-modal-stage {
+    flex: 1;
+    overflow: hidden;
+    background: #fff;
+    margin: 16px;
+    border-radius: 12px;
+    position: relative;
+  }
+  .zoom-modal-stage svg {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+  }
+  .zoom-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,23,42,0.78);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--panel-border);
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tr:hover td { background: #fafbfc; }
+  code, .kbd {
+    font-family: "SF Mono", "Monaco", "JetBrains Mono", Consolas, monospace;
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; }
+  .chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    margin-right: 4px;
+    line-height: 1.6;
+  }
+  .chip.ios { background: var(--chip-ios); }
+  .chip.be { background: var(--chip-be); }
+  .chip.web { background: var(--chip-web); }
+  .chip.db { background: var(--chip-db); }
+  .chip.redis { background: var(--chip-redis); }
+  .chip.ok { background: var(--ok); }
+  .chip.warn { background: var(--warn); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .legend {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    font-size: 13px;
+    margin: 8px 0 14px;
+    color: var(--ink-muted);
+  }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .swatch {
+    width: 12px; height: 12px; border-radius: 3px; display: inline-block;
+  }
+  footer {
+    text-align: center; padding: 28px;
+    color: var(--ink-muted); font-size: 13px;
+  }
+  /* Print styles for presentation */
+  @media print {
+    nav.toc { display: none; }
+    section.card { box-shadow: none; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>AppInsight — Mimari & Feature Matrix</h1>
+    <p class="subtitle">SDK event tracking, harici veri kaynakları (GCL · Firebase Perf), funnel engine, zamanlı işler ve actionable insight delivery</p>
+    <div class="badges">
+      <span class="badge">iOS SDK v1.2.13</span>
+      <span class="badge">Backend v1.0.0</span>
+      <span class="badge">Web Portal v1.0.0</span>
+      <span class="badge">REST API v1</span>
+      <span class="badge">+ GCL Integration</span>
+      <span class="badge">+ Firebase Perf</span>
+      <span class="badge">+ Scheduled Tasks</span>
+      <span class="badge">2026-06-15</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#system">1 · Sistem Mimarisi</a>
+    <a href="#stack">2 · Teknoloji Stack</a>
+    <a href="#feature-matrix">3 · Feature Matrix</a>
+    <a href="#funnel">4 · Funnel Mekanizması</a>
+    <a href="#insight">5 · Insight Delivery</a>
+    <a href="#data">6 · Veri Katmanı</a>
+    <a href="#protocol">7 · WebSocket Protokolü</a>
+    <a href="#external">8 · Harici Veri Kaynakları</a>
+    <a href="#scheduled">9 · Zamanlı İşler</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============================================== -->
+<!-- 1. SİSTEM MİMARİSİ -->
+<!-- ============================================== -->
+<section class="card" id="system">
+  <h2>1 · Sistem Mimarisi (High-Level)</h2>
+  <p class="lede">iOS SDK ↔ Harici Kaynaklar (GCL · Firebase Perf) ↔ Backend (REST + WS + Bridges) ↔ Web Portal — port, protokol ve servis dağılımı.</p>
+
+  <div class="legend">
+    <span class="item"><span class="swatch" style="background:#0ea5e9"></span> iOS SDK</span>
+    <span class="item"><span class="swatch" style="background:#16a34a"></span> Backend (Node/Fastify)</span>
+    <span class="item"><span class="swatch" style="background:#7c3aed"></span> Web Portal (React)</span>
+    <span class="item"><span class="swatch" style="background:#ea580c"></span> Veritabanı</span>
+    <span class="item"><span class="swatch" style="background:#dc2626"></span> Redis</span>
+    <span class="item"><span class="swatch" style="background:#4285f4"></span> Google Cloud</span>
+    <span class="item"><span class="swatch" style="background:#ffa000"></span> Firebase</span>
+  </div>
+
+  <div class="mermaid">
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#fff','primaryTextColor':'#0f172a','primaryBorderColor':'#cbd5e1','lineColor':'#64748b','fontSize':'14px'}}}%%
+flowchart TB
+  subgraph IOS["📱 iOS App"]
+    direction TB
+    SDK_AI["AppInsight (singleton)<br/>Ekran tracking · Event kuyruğu"]
+    SDK_WS["WebSocketManager<br/>Persistent WS · Backoff"]
+    SDK_PR["DefaultInsightPresenter<br/>Banner · Modal · Toast"]
+    SDK_AI --> SDK_WS
+    SDK_AI --> SDK_PR
+  end
+
+  subgraph GCP["☁️ Google Cloud · agesa-mobil-log"]
+    direction TB
+    GCL["Cloud Logging<br/>BES · Emeklilik · Otomatik Fon"]
+    PUBSUB["Pub/Sub topic<br/>agesa-log-stream"]
+    GCL --> PUBSUB
+  end
+
+  subgraph FB["🔥 Firebase Performance"]
+    direction TB
+    FBPM["Performance Monitoring<br/>Backend servis metrikleri"]
+    FBAPI["REST API<br/>performance/v1/projects"]
+    FBPM --> FBAPI
+  end
+
+  subgraph BE["⚙️ Backend · Node.js 25 + Fastify"]
+    direction TB
+    REST["REST API · :3000<br/>/api/v1/*"]
+    WSS["WebSocket Server · :3001<br/>/sdk · /portal"]
+    subgraph BR["Bridges (Ingest)"]
+      direction LR
+      GCLB["gclBridge.ts<br/>jsonPayload → ext_events"]
+      PERFB["perfBridge.ts<br/>threshold → perf_events"]
+    end
+    subgraph SVC["Services"]
+      direction LR
+      IE["insightEngine<br/>500ms loop"]
+      FS["funnelService<br/>CRUD · Restart"]
+      SCM["sdkConnManager<br/>(in-memory)"]
+      SCH["scheduler<br/>node-cron · interval"]
+    end
+    subgraph WK["Workers"]
+      direction LR
+      FM["funnelMatcher<br/>consumer: matcher-main<br/>(events + ext + perf)"]
+      EP["eventProcessor<br/>consumer: worker-main"]
+    end
+    REST --> SVC
+    WSS --> SVC
+    SVC --> WK
+    BR --> WK
+  end
+
+  subgraph PORTAL["🖥️ Web Portal · React 18 + Vite"]
+    direction TB
+    PORTAL_UI["Sayfalar<br/>Apps · Funnels · Insights<br/>Devices · LiveFeed · History"]
+    PORTAL_TQ["TanStack Query<br/>+ WS /portal"]
+  end
+
+  subgraph DATA["💾 Persistence"]
+    direction TB
+    PG[("PostgreSQL 15<br/>Drizzle ORM")]
+    TS[("TimescaleDB<br/>screen_events hypertable")]
+  end
+
+  subgraph REDIS["🔴 Redis 7"]
+    direction TB
+    R1["events:appId<br/>(SDK Stream)"]
+    R1B["ext_events:appId<br/>(GCL Stream)"]
+    R1C["perf_events:appId<br/>(Firebase Stream)"]
+    R2["funnel_state · funnel_visit_fired"]
+    R3["insight_sent · insight_optout"]
+    R4["pending_insight · funnels_cache"]
+  end
+
+  SDK_WS -->|"WSS · sdk_init / screen_event<br/>insight_action / insight_optout"| WSS
+  WSS -->|"insight_push / data_push<br/>force_clear_optout"| SDK_WS
+
+  PUBSUB -->|"push subscription"| GCLB
+  FBAPI -->|"periodic poll"| PERFB
+
+  PORTAL_UI -->|"REST CRUD"| REST
+  PORTAL_TQ <-->|"WS · live_event"| WSS
+
+  WSS -->|"XADD events:appId"| R1
+  GCLB -->|"XADD ext_events:appId"| R1B
+  PERFB -->|"XADD perf_events:appId"| R1C
+  R1 -->|"XREADGROUP"| EP
+  R1 -->|"XREADGROUP"| FM
+  R1B -->|"XREADGROUP"| FM
+  R1C -->|"XREADGROUP"| FM
+  EP -->|"INSERT screen_events"| TS
+  FM -->|"R/W funnel_state"| R2
+  FM -->|"trigger insight"| IE
+  IE -->|"frequency · optout · pending"| R3
+  IE -->|"24h TTL"| R4
+  IE -->|"emit"| WSS
+  SCH -->|"trigger insight (cron)"| IE
+
+  REST -->|"CRUD"| PG
+  FS -->|"funnel restart"| R2
+  FS -->|"force_clear_optout WS"| SCM
+  SCM --> WSS
+
+  classDef ios fill:#e0f2fe,stroke:#0ea5e9,stroke-width:2px,color:#0c4a6e
+  classDef be fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+  classDef web fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95
+  classDef db fill:#fed7aa,stroke:#ea580c,stroke-width:2px,color:#7c2d12
+  classDef redis fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
+  classDef gcp fill:#e8f0fe,stroke:#4285f4,stroke-width:2px,color:#1a73e8
+  classDef fb fill:#fff3e0,stroke:#ffa000,stroke-width:2px,color:#e65100
+
+  class SDK_AI,SDK_WS,SDK_PR ios
+  class REST,WSS,IE,FS,SCM,FM,EP,GCLB,PERFB,SCH be
+  class PORTAL_UI,PORTAL_TQ web
+  class PG,TS db
+  class R1,R1B,R1C,R2,R3,R4 redis
+  class GCL,PUBSUB gcp
+  class FBPM,FBAPI fb
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- 2. TEKNOLOJİ STACK -->
+<!-- ============================================== -->
+<section class="card" id="stack">
+  <h2>2 · Teknoloji Stack & Versiyonlar</h2>
+  <p class="lede">Her bileşenin kullandığı teknoloji, versiyon ve kritik bağımlılıklar.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Katman</th>
+        <th>Teknoloji</th>
+        <th>Versiyon</th>
+        <th>Kritik Detay</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="chip ios">iOS SDK</span></td>
+        <td>Swift / UIKit / URLSession (Swift Package — SPM)</td>
+        <td>v1.2.13 · Min iOS 15 · Swift 5.7+</td>
+        <td><code>timeoutIntervalForRequest=0</code> persistent WS · sıfır 3rd-party bağımlılık</td>
+      </tr>
+      <tr>
+        <td><span class="chip be">Backend Runtime</span></td>
+        <td>Node.js + TypeScript + Fastify 4</td>
+        <td>Node 25 · Fastify 4.x · TS 5.x</td>
+        <td>REST :3000 (<code>/api/v1</code>) · WS :3001 (<code>/sdk</code>, <code>/portal</code>)</td>
+      </tr>
+      <tr>
+        <td><span class="chip be">Workers</span></td>
+        <td>Redis Streams · ts-node-dev (dev)</td>
+        <td>Consumer group: <code>funnel-matchers</code>, <code>event-processors</code></td>
+        <td>Sabit consumer ismi: <code>matcher-main</code> / <code>worker-main</code> (zombie fix)</td>
+      </tr>
+      <tr>
+        <td><span class="chip web">Web Portal</span></td>
+        <td>React 18 + Vite + TailwindCSS + TanStack Query</td>
+        <td>v1.0.0 · port 5173</td>
+        <td>WS <code>/portal</code> ile real-time invalidate · 10s polling fallback</td>
+      </tr>
+      <tr>
+        <td><span class="chip db">RDBMS</span></td>
+        <td>PostgreSQL + Drizzle ORM</td>
+        <td>PG 15 · Drizzle latest</td>
+        <td>8 migration (<code>0000…0007</code>) · JSONB <code>steps</code>, <code>display</code>, <code>action</code></td>
+      </tr>
+      <tr>
+        <td><span class="chip db">Time-series</span></td>
+        <td>TimescaleDB (PostgreSQL extension)</td>
+        <td>migration 0001</td>
+        <td><code>screen_events</code> hypertable · time partitioning</td>
+      </tr>
+      <tr>
+        <td><span class="chip redis">Cache + Stream</span></td>
+        <td>Redis 7</td>
+        <td>—</td>
+        <td>Stream (<code>events:{appId}</code>) + KV (frequency, optout, pending, cache)</td>
+      </tr>
+      <tr>
+        <td><span class="chip be">Container</span></td>
+        <td>Docker Compose</td>
+        <td>—</td>
+        <td><code>start.sh</code> = Docker + migration + backend + web · <code>stop.sh</code> = <code>pkill -9</code></td>
+      </tr>
+      <tr>
+        <td><span class="chip" style="background:#4285f4">Harici Kaynak</span></td>
+        <td>Google Cloud Logging + Pub/Sub</td>
+        <td>projects/agesa-mobil-log</td>
+        <td>Log sink → Pub/Sub topic (<code>agesa-log-stream</code>) → <code>gclBridge.ts</code> → <code>ext_events:{appId}</code></td>
+      </tr>
+      <tr>
+        <td><span class="chip" style="background:#ffa000">Harici Kaynak</span></td>
+        <td>Firebase Performance Monitoring</td>
+        <td>REST <code>performance/v1/projects</code></td>
+        <td><code>perfBridge.ts</code> periyodik poll · latency/error threshold check · <code>perf_events:{appId}</code></td>
+      </tr>
+      <tr>
+        <td><span class="chip be">Zamanlı İşler</span></td>
+        <td>node-cron · setInterval · manual API</td>
+        <td>—</td>
+        <td>Günlük hatırlatma (cron) · Performans tarama (interval 5dk) · Funnel restart (on-demand)</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================== -->
+<!-- 3. FEATURE MATRIX -->
+<!-- ============================================== -->
+<section class="card" id="feature-matrix">
+  <h2>3 · Feature Matrix — iOS SDK ↔ Web Portal</h2>
+  <p class="lede">Her feature'ı, client tarafındaki implementasyonu ve karşılığındaki portal kontrolü ile eşliyoruz.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Yetenek</th>
+        <th style="width: 28%;">iOS SDK (Client)</th>
+        <th style="width: 28%;">Web Portal</th>
+        <th style="width: 22%;">Backend / Veri</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Banner / Modal / Toast UI</strong></td>
+        <td><code>InsightBannerView</code> · <code>InsightModalView</code> · <code>InsightToastView</code> (UIKit, window-level) <span class="chip ios">v1.0.7+</span></td>
+        <td><code>InsightsPage</code> · display style + duration form (modal seçilirse süre gizlenir)</td>
+        <td><code>insights.display jsonb</code> = <code>{ style, duration_ms }</code></td>
+      </tr>
+      <tr>
+        <td><strong>Ekran tracking</strong></td>
+        <td><code>AppInsight</code> singleton · raw class name (<code>HomeViewController</code>) <span class="chip ios">v1.1.4</span></td>
+        <td><code>ScreensPage</code> · auto-discover · <code>refetchInterval: 10s</code> + WS invalidate</td>
+        <td><code>screen_events</code> (TimescaleDB) · <code>screens</code> tablosu</td>
+      </tr>
+      <tr>
+        <td><strong>Funnel tanımı</strong></td>
+        <td>—</td>
+        <td><code>FunnelBuilder.tsx</code> · JSON adım editörü · <code>matchType</code> · dwell coşulları</td>
+        <td><code>funnels.steps jsonb</code> · <code>FunnelStep</code> şeması (<code>engine.types.ts</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Funnel matching</strong></td>
+        <td>SDK sadece event yayar — matching backend'de</td>
+        <td><code>FunnelHistoryPage</code> · cihaz bazlı özet (GROUP BY deviceId)</td>
+        <td><code>funnelMatcher.ts</code> worker · Redis Stream consumer · <code>funnel_state</code> KV</td>
+      </tr>
+      <tr>
+        <td><strong>Trigger mode</strong></td>
+        <td>—</td>
+        <td>"Her ziyarette" / "Session başına 1 kez" toggle</td>
+        <td><code>funnels.trigger_mode</code> · Redis key paterni: <code>:sessionId</code> opsiyonel</td>
+      </tr>
+      <tr>
+        <td><strong>Funnel restart</strong></td>
+        <td><code>force_clear_optout</code> WS mesajı UserDefaults temizler</td>
+        <td><code>FunnelHistoryPage</code> "Restart" butonu</td>
+        <td><code>funnelService.restart()</code> · Redis cleanup + DB delivery silme + cache invalidate</td>
+      </tr>
+      <tr>
+        <td><strong>Insight push</strong></td>
+        <td><code>WebSocketManager</code> <code>insight_push</code> alır · <code>DefaultInsightPresenter</code> render eder</td>
+        <td><code>InsightsPage</code> · CRUD + frequency toggle</td>
+        <td><code>insightEngine.ts</code> · 500ms loop · <code>sdkConnManager.send()</code></td>
+      </tr>
+      <tr>
+        <td><strong>Frekans kontrolü</strong></td>
+        <td>—</td>
+        <td><code>insights.frequency jsonb</code> form · cap + window</td>
+        <td><code>insight_sent:{id}:{device}</code> Redis key + TTL</td>
+      </tr>
+      <tr>
+        <td><strong>Kalıcı opt-out</strong></td>
+        <td>UserDefaults <code>permanent_dismiss</code> + WS <code>insight_optout</code> <span class="chip ios">v1.1.2</span></td>
+        <td><code>FunnelDeviceHistoryPage</code> · user_action badge</td>
+        <td><code>insight_optout:{id}:{device}</code> Redis key (kalıcı)</td>
+      </tr>
+      <tr>
+        <td><strong>Aksiyon tracking</strong></td>
+        <td><code>auto_closed</code> · <code>user_closed</code> · <code>action_clicked</code> · <code>permanent_dismiss</code> <span class="chip ios">v1.1.8</span></td>
+        <td><code>FunnelDeviceHistoryPage</code> · badge · <code>interacted_at</code></td>
+        <td><code>insight_deliveries.user_action</code> + <code>interacted_at</code> (migration 0005)</td>
+      </tr>
+      <tr>
+        <td><strong>Banner countdown + progress</strong></td>
+        <td><code>Timer</code> + <code>UIProgressView</code> · son 2s turuncu <span class="chip ios">v1.1.9</span></td>
+        <td>—</td>
+        <td><code>display.duration_ms</code></td>
+      </tr>
+      <tr>
+        <td><strong>Redirect / Deeplink</strong></td>
+        <td><code>AppInsightRedirectionDelegate</code> · custom bottom sheet <span class="chip ios">v1.2.12</span> · <code>rootVC.dismiss</code> <span class="chip ios">v1.2.13</span></td>
+        <td><code>DeeplinkPagesPage</code> · <code>page_code</code> + <code>param_schema</code> editör</td>
+        <td><code>deeplink_pages</code> tablosu (migration 0007)</td>
+      </tr>
+      <tr>
+        <td><strong>Pending delivery (offline)</strong></td>
+        <td><code>sdk_init</code> sonrası flush alır · ekrana göre cache</td>
+        <td>—</td>
+        <td><code>pending_insight:{device}:{insight}</code> 24h TTL · 500ms loop</td>
+      </tr>
+      <tr>
+        <td><strong>Live feed</strong></td>
+        <td>SDK her event'i yayar (transparent)</td>
+        <td><code>LiveFeedPage</code> · WS <code>live_event</code> stream</td>
+        <td><code>portalConnectionManager</code> · WS <code>/portal</code> broadcast</td>
+      </tr>
+      <tr>
+        <td><strong>Templates</strong></td>
+        <td>—</td>
+        <td><code>TemplatesPage</code> · hazır insight şablonları</td>
+        <td><code>templates</code> tablosu · REST <code>/api/v1/templates</code></td>
+      </tr>
+      <tr>
+        <td><strong>Activity log</strong></td>
+        <td>—</td>
+        <td><code>ActivityLogPage</code> · audit trail</td>
+        <td>DB activity tabloları</td>
+      </tr>
+      <tr>
+        <td><strong>Devices</strong></td>
+        <td>SDK <code>device_id</code> üretir, <code>last_seen</code> günceller</td>
+        <td><code>DevicesPage</code> · <code>SessionDetailPage</code></td>
+        <td><code>devices</code> + <code>sessions</code> tabloları</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top: 32px; font-size: 17px;">Feature kapsamı (görsel özet)</h3>
+  <div class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontSize':'13px'}}}%%
+flowchart LR
+  subgraph SDK["📱 iOS SDK"]
+    direction TB
+    F_UI["UI: Banner/Modal/Toast"]
+    F_TR["Ekran tracking (raw class)"]
+    F_WS["Persistent WS + backoff"]
+    F_AC["Aksiyon tracking 4 tip"]
+    F_OO["UserDefaults opt-out"]
+    F_RD["Redirect delegate + sheet"]
+    F_CD["Countdown + progress bar"]
+  end
+
+  subgraph PRT["🖥️ Web Portal"]
+    direction TB
+    P_AP["Apps yönetimi"]
+    P_FB["Funnel Builder (JSON)"]
+    P_IN["Insight CRUD + frequency"]
+    P_DP["Deeplink Pages"]
+    P_HS["Funnel History (cihaz)"]
+    P_LF["Live Feed (WS)"]
+    P_RS["Funnel Restart"]
+    P_TM["Templates"]
+  end
+
+  subgraph BE["⚙️ Backend"]
+    direction TB
+    B_FE["Funnel Engine (matcher)"]
+    B_IE["Insight Engine (500ms)"]
+    B_RT["REST + WS Gateway"]
+    B_PD["Pending Delivery Loop"]
+  end
+
+  F_TR -->|"screen_event"| B_FE
+  F_AC -->|"insight_action"| B_IE
+  F_OO -->|"insight_optout"| B_IE
+  P_FB --> B_FE
+  P_IN --> B_IE
+  P_RS --> B_FE
+  P_RS -.->|"force_clear_optout"| F_OO
+  B_IE -->|"insight_push"| F_UI
+  B_PD -->|"sdk_init flush"| F_UI
+  B_RT --> P_AP
+  B_RT --> P_LF
+
+  classDef sdk fill:#e0f2fe,stroke:#0ea5e9,color:#0c4a6e
+  classDef prt fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+  classDef be  fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class F_UI,F_TR,F_WS,F_AC,F_OO,F_RD,F_CD sdk
+  class P_AP,P_FB,P_IN,P_DP,P_HS,P_LF,P_RS,P_TM prt
+  class B_FE,B_IE,B_RT,B_PD be
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- 4. FUNNEL MEKANİZMASI -->
+<!-- ============================================== -->
+<section class="card" id="funnel">
+  <h2>4 · Funnel Mekanizması — Sequence</h2>
+  <p class="lede">Kullanıcının ekran geçişinden funnel tamamlanmasına kadar olan akış. Hangi adımda hangi teknoloji kullanılıyor?</p>
+
+  <div class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#f1f5f9','actorBorder':'#475569','actorTextColor':'#0f172a','signalColor':'#475569','signalTextColor':'#0f172a','noteBkgColor':'#fef3c7','noteBorderColor':'#d97706','fontSize':'13px'}}}%%
+sequenceDiagram
+  autonumber
+  participant U as 👤 User
+  participant SDK as 📱 iOS SDK<br/>(AppInsight)
+  participant WS as ⚙️ WebSocket Server<br/>:3001 /sdk
+  participant R as 🔴 Redis<br/>events:appId (Stream)
+  participant FM as ⚙️ funnelMatcher<br/>(matcher-main)
+  participant FS as 🔴 Redis<br/>funnel_state:fId:dId
+  participant PG as 💾 PostgreSQL<br/>(funnels.steps)
+  participant IE as ⚙️ insightEngine
+
+  U->>SDK: Ekran geçişi (HomeVC → ProductVC)
+  SDK->>SDK: appeared / disappeared / dwell event
+  SDK->>WS: WSS · screen_event {payload}
+  WS->>R: XADD events:appId * {event}
+  Note over R: Redis Stream — at-least-once
+
+  FM->>R: XREADGROUP funnel-matchers matcher-main
+  FM->>PG: SELECT funnels WHERE app_id = ? AND is_active
+  Note over FM,PG: 60s cache · funnels_cache:appId
+  FM->>FS: GET funnel_state:fId:dId
+  alt Step eşleşti
+    FM->>FS: SET funnel_state (next step)
+    Note over FM: matchType: exact / prefix / regex<br/>conditions: minDurationMs, eventType
+  else Funnel tamamlandı
+    FM->>FS: DEL funnel_state:fId:dId
+    Note over FM,FS: Cooldown bug fix —<br/>state silinince re-trigger açık
+    FM->>IE: trigger insight (funnelId, deviceId)
+    IE-->>WS: insight_push
+    WS-->>SDK: WS push
+  end
+  </div>
+
+  <h3 style="margin-top: 28px; font-size: 17px;">Funnel adımı veri modeli</h3>
+  <pre><code>// FunnelStep (engine.types.ts) — funnels.steps jsonb içinde dizi olarak saklanır
+{
+  "order": 1,
+  "source": "sdk" | "gcl" | "perf",             // sdk = SDK eventi · gcl = Cloud Log · perf = Firebase Perf
+  "screen": "HomeViewController",               // raw class adı (sdk) · jsonPayload.screenName (gcl)
+  "matchType": "exact" | "prefix" | "regex",
+  "conditions": {
+    "minDurationMs": 3000,                      // dwell şartı (sdk)
+    "eventType": "appeared" | "disappeared",
+    "statusCode": 500,                          // gcl: jsonPayload.statusCode
+    "serviceName": "BesPurchaseService",        // gcl: jsonPayload.data.serviceName
+    "latencyMs": 2000                           // perf: p95 threshold
+  },
+  "timeoutMs": 300000                           // adım için pencere
+}</code></pre>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Trigger mode davranışı</h3>
+  <table>
+    <thead><tr><th>Mode</th><th>Redis key paterni</th><th>Davranış</th></tr></thead>
+    <tbody>
+      <tr><td><code>screen_visit</code></td><td><code>funnel_visit_fired:fId:dId</code></td><td>Cihaz başına 1 kez tetiklenir (kalıcı dedup)</td></tr>
+      <tr><td><code>session_once</code></td><td><code>funnel_visit_fired:fId:dId:sId</code></td><td>Session başına 1 kez tetiklenir</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================== -->
+<!-- 5. INSIGHT DELIVERY -->
+<!-- ============================================== -->
+<section class="card" id="insight">
+  <h2>5 · Insight Delivery — Sequence</h2>
+  <p class="lede">insightEngine'in karar mekanizması: frekans → opt-out → online/offline → push veya pending kuyruk.</p>
+
+  <div class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#f1f5f9','actorBorder':'#475569','signalColor':'#475569','noteBkgColor':'#fef3c7','noteBorderColor':'#d97706','fontSize':'13px'}}}%%
+sequenceDiagram
+  autonumber
+  participant FM as ⚙️ funnelMatcher
+  participant IE as ⚙️ insightEngine<br/>(500ms loop)
+  participant R as 🔴 Redis (multiple keys)
+  participant SCM as 🗺️ sdkConnManager<br/>(in-memory)
+  participant WS as ⚙️ WebSocket Server
+  participant SDK as 📱 iOS SDK
+  participant PG as 💾 insight_deliveries
+
+  FM->>IE: trigger(insightId, deviceId, funnelId)
+
+  IE->>R: GET insight_optout:iId:dId
+  alt Opt-out var (force=false)
+    Note over IE,R: ❌ skip — kalıcı dismiss
+  else
+    IE->>R: GET insight_sent:iId:dId
+    alt Frekans dolmamış
+      Note over IE,R: ❌ skip — windowHours içinde
+    else
+      IE->>SCM: lookup(deviceId)
+      alt Cihaz online
+        IE->>R: SET insight_sent:iId:dId EX windowHours
+        IE->>PG: INSERT insight_deliveries<br/>(status='sent', funnel_id, ...)
+        IE->>WS: send insight_push
+        WS->>SDK: WSS push
+        SDK->>SDK: targetScreen check (skip_target_screen?)
+        SDK->>SDK: presenter.present(banner/modal/toast)
+        SDK->>WS: insight_action {auto_closed | user_closed | action_clicked | permanent_dismiss}
+        WS->>IE: action handler
+        IE->>PG: UPDATE user_action, interacted_at, action_clicked_at
+        opt action == permanent_dismiss veya action_clicked
+          IE->>R: SET insight_optout:iId:dId (kalıcı)
+          Note over SDK: SDK ayrıca UserDefaults'a yazar (v1.2.7)
+        end
+      else Cihaz offline
+        IE->>R: SET pending_insight:dId:iId EX 86400
+        Note over IE,R: 24h içinde sdk_init olursa flushPending
+      end
+    end
+  end
+  </div>
+
+  <h3 style="margin-top: 28px; font-size: 17px;">Karar matrisi</h3>
+  <table>
+    <thead>
+      <tr><th>Durum</th><th>Redis kontrol</th><th>Sonuç</th><th>DB kaydı</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>İlk push, online</td>
+        <td>insight_optout ❌ · insight_sent ❌</td>
+        <td>✅ insight_push gönder</td>
+        <td><code>insight_deliveries.status='sent'</code></td>
+      </tr>
+      <tr>
+        <td>Frekans penceresi içinde</td>
+        <td>insight_sent ✅ (TTL aktif)</td>
+        <td>⛔ skip</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Kullanıcı "Bir daha gösterme" demiş</td>
+        <td>insight_optout ✅</td>
+        <td>⛔ skip (force=false ise)</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Funnel restart (force=true)</td>
+        <td>insight_optout temizlenir</td>
+        <td>✅ <code>force_clear_optout</code> WS yayını + push</td>
+        <td>SDK UserDefaults temizlenir</td>
+      </tr>
+      <tr>
+        <td>Cihaz offline</td>
+        <td>sdkConnManager.lookup ❌</td>
+        <td>📦 pending_insight 24h TTL</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Cihaz geri online</td>
+        <td>sdk_init geldi</td>
+        <td>🔄 flushPending — kuyruk push</td>
+        <td><code>status='sent'</code></td>
+      </tr>
+      <tr>
+        <td>Aksiyon: action_clicked</td>
+        <td>—</td>
+        <td>✅ optout (Redis + UserDefaults)</td>
+        <td><code>user_action='action_clicked'</code> + <code>action_clicked_at</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Pending delivery loop</h3>
+  <pre><code>// insightEngine.ts — runPendingDeliveryLoop
+setInterval(async () =&gt; {
+  // 1. Connected device'lardan pending_insight key'lerini tara (SCAN)
+  // 2. Her cihaz için pending insight'ları sırayla gönder
+  // 3. Başarılıysa key'i sil, frekans (insight_sent) ve DB kaydı oluştur
+  // 4. force=true ise opt-out kontrolünü atla
+}, 500); // 500ms — düşük gecikme</code></pre>
+</section>
+
+<!-- ============================================== -->
+<!-- 6. VERİ KATMANI -->
+<!-- ============================================== -->
+<section class="card" id="data">
+  <h2>6 · Veri Katmanı — PostgreSQL + TimescaleDB + Redis</h2>
+  <p class="lede">Hangi veri nereye yazılır, hangi key/tablo hangi amaçla kullanılır?</p>
+
+  <div class="grid-2">
+    <div>
+      <h3 style="font-size: 16px; margin-top: 0;">PostgreSQL Tabloları</h3>
+      <table>
+        <thead><tr><th>Tablo</th><th>Amaç</th></tr></thead>
+        <tbody>
+          <tr><td><code>apps</code></td><td>API key, bundle_ids, platforms</td></tr>
+          <tr><td><code>screens</code></td><td>Auto-discovered ekran kataloğu</td></tr>
+          <tr><td><code>devices</code></td><td>Cihaz kimliği · last_seen</td></tr>
+          <tr><td><code>sessions</code></td><td>SDK session ömrü</td></tr>
+          <tr><td><code>funnels</code></td><td>steps jsonb · trigger_mode · expires_at</td></tr>
+          <tr><td><code>insights</code></td><td>display, action, frequency, force</td></tr>
+          <tr><td><code>insight_deliveries</code></td><td>Tarihçe · user_action · interacted_at</td></tr>
+          <tr><td><code>deeplink_pages</code></td><td>page_code · param_schema</td></tr>
+          <tr><td><code>screen_events</code> <span class="chip warn">TimescaleDB</span></td><td>Hypertable · zaman serisi</td></tr>
+          <tr><td><code>scheduled_tasks</code> <span class="chip warn">Planlı</span></td><td>cron / interval / on_demand · target_filter</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 style="font-size: 16px; margin-top: 0;">Redis Keyspace</h3>
+      <table>
+        <thead><tr><th>Key paterni</th><th>Tip · TTL</th></tr></thead>
+        <tbody>
+          <tr><td><code>events:{appId}</code></td><td>Stream (SDK) · ∞</td></tr>
+          <tr><td><code>ext_events:{appId}</code> <span class="chip warn">GCL</span></td><td>Stream (Cloud Logs) · ∞</td></tr>
+          <tr><td><code>perf_events:{appId}</code> <span class="chip warn">Firebase</span></td><td>Stream (Performance) · ∞</td></tr>
+          <tr><td><code>funnel_state:{fId}:{dId}</code></td><td>String · tamamlanınca DEL</td></tr>
+          <tr><td><code>funnel_visit_fired:{fId}:{dId}[:{sId}]</code></td><td>String · dedup</td></tr>
+          <tr><td><code>insight_sent:{iId}:{dId}</code></td><td>String · windowHours TTL</td></tr>
+          <tr><td><code>insight_optout:{iId}:{dId}</code></td><td>String · ∞ (force ile silinir)</td></tr>
+          <tr><td><code>pending_insight:{dId}:{iId}</code></td><td>String · 24h TTL</td></tr>
+          <tr><td><code>funnels_cache:{appId}</code></td><td>String · 60s TTL</td></tr>
+          <tr><td><code>scheduled_lock:{taskId}</code> <span class="chip warn">Planlı</span></td><td>String · cron çakışma dedup</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Migration sırası</h3>
+  <pre><code>0000  temel tablolar (apps, screens, devices, sessions)
+0001  screen_events TimescaleDB hypertable
+0002  funnel + insight engine tabloları
+0003  screens.platform kolonu
+0004  funnels.expires_at
+0005  funnels.starts_at + insight_deliveries.user_action + interacted_at
+0006  funnels.trigger_mode (session_once | screen_visit)
+0007  deeplink_pages tablosu
+0008  scheduled_tasks tablosu (planlanıyor · cron/interval/on_demand)
+0009  funnels.steps.source genişletmesi: sdk | gcl | perf (planlanıyor)</code></pre>
+</section>
+
+<!-- ============================================== -->
+<!-- 7. WEBSOCKET PROTOKOLÜ -->
+<!-- ============================================== -->
+<section class="card" id="protocol">
+  <h2>7 · WebSocket Protokolü</h2>
+  <p class="lede">SDK ↔ Backend mesaj tipleri. Versiyonlama implicit — <code>type</code> alanı ile.</p>
+
+  <div class="grid-2">
+    <div>
+      <h3 style="font-size: 16px; margin-top: 0;">SDK → Backend</h3>
+<pre><code>{ "type": "sdk_init",
+  "api_key": "...", "device_id": "uuid",
+  "session_id": "uuid", "platform": "ios",
+  "bundle_id": "tr.com.agesa.mobile",
+  "app_version": "3.6.0", "os_version": "18.3",
+  "model": "iPhone16,2" }
+
+{ "type": "screen_event",
+  "device_id": "uuid", "session_id": "uuid",
+  "payload": {
+    "screen": "HomeViewController",
+    "event": "appeared|disappeared|dwell",
+    "ts": 1713700000000,
+    "duration_ms": 10000 } }
+
+{ "type": "insight_action",
+  "insight_id": "uuid",
+  "action": "auto_closed | user_closed |
+             action_clicked | permanent_dismiss" }
+
+{ "type": "insight_optout",
+  "insight_id": "uuid" }</code></pre>
+    </div>
+    <div>
+      <h3 style="font-size: 16px; margin-top: 0;">Backend → SDK</h3>
+<pre><code>{ "type": "init_ok",
+  "app_id": "uuid", "session_id": "uuid" }
+
+{ "type": "insight_push",
+  "insight_id": "uuid",
+  "title": "...", "body": "...",
+  "target_screen": "HomeViewController",
+  "force": false,
+  "skip_target_screen": true,
+  "display": {
+    "style": "banner|modal|toast",
+    "duration_ms": 5000 },
+  "action": {
+    "type": "redirect|deeplink|dismiss",
+    "page": 101,
+    "params": {} } }
+
+{ "type": "force_clear_optout",
+  "insight_ids": ["uuid", ...] }
+
+{ "type": "data_push",
+  "event": "event_name",
+  "data": {} }</code></pre>
+    </div>
+  </div>
+
+  <div class="mermaid" style="margin-top: 18px;">
+%%{init: {'theme':'base','themeVariables':{'fontSize':'13px'}}}%%
+flowchart LR
+  subgraph SDK["📱 SDK"]
+    S1["sdk_init"]
+    S2["screen_event"]
+    S3["insight_action"]
+    S4["insight_optout"]
+  end
+  subgraph BE["⚙️ Backend"]
+    B1["init_ok"]
+    B2["insight_push"]
+    B3["force_clear_optout"]
+    B4["data_push"]
+  end
+  S1 -->|"WSS · :3001 /sdk"| BE
+  S2 --> BE
+  S3 --> BE
+  S4 --> BE
+  BE -->|"WSS"| B1
+  BE --> B2
+  BE --> B3
+  BE --> B4
+
+  classDef sdk fill:#e0f2fe,stroke:#0ea5e9,color:#0c4a6e
+  classDef be  fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class S1,S2,S3,S4 sdk
+  class B1,B2,B3,B4 be
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- 8. HARİCİ VERİ KAYNAKLARI -->
+<!-- ============================================== -->
+<section class="card" id="external">
+  <h2>8 · Harici Veri Kaynakları — GCL + Firebase Performance</h2>
+  <p class="lede">SDK eventlerinin yanına iki yeni kaynak: Google Cloud Logging (iş süreci olayları) ve Firebase Performance Monitoring (backend servis kalitesi). Üçü ortak <code>FunnelStep.source</code> ile funnel'da birleştirilebiliyor.</p>
+
+  <div class="legend">
+    <span class="item"><span class="swatch" style="background:#4285f4"></span> Google Cloud Logging</span>
+    <span class="item"><span class="swatch" style="background:#ffa000"></span> Firebase Performance</span>
+    <span class="item"><span class="swatch" style="background:#dc2626"></span> Redis Stream</span>
+    <span class="item"><span class="swatch" style="background:#16a34a"></span> Bridge / Worker</span>
+  </div>
+
+  <div class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontSize':'13px'}}}%%
+flowchart LR
+  subgraph GCP["☁️ Google Cloud · projects/agesa-mobil-log"]
+    direction TB
+    GCL_ERR["Cloud Logging<br/>severity:ERROR · type:NETWORK"]
+    GCL_BIZ["Cloud Logging<br/>severity:INFO · type:BUSINESS"]
+    SINK["Log sink filter"]
+    PS["Pub/Sub topic<br/>agesa-log-stream"]
+    GCL_ERR --> SINK
+    GCL_BIZ --> SINK
+    SINK --> PS
+  end
+
+  subgraph FB["🔥 Firebase Performance"]
+    direction TB
+    FB_HTTP["HTTP request metrikleri<br/>p50 · p95 · error rate"]
+    FB_TRACE["Network trace<br/>servis bazlı latency"]
+    FB_API["REST API<br/>performance/v1/projects"]
+    FB_HTTP --> FB_API
+    FB_TRACE --> FB_API
+  end
+
+  subgraph BE["⚙️ AppInsight Backend"]
+    direction TB
+    GB["gclBridge.ts<br/>Push subscription"]
+    PB["perfBridge.ts<br/>5dk poll · threshold check"]
+    NORM["Ortak event şeması<br/>{ source, deviceId, screen, ts, payload }"]
+    GB --> NORM
+    PB --> NORM
+  end
+
+  subgraph RS["🔴 Redis Streams"]
+    direction TB
+    EXT["ext_events:appId"]
+    PERF["perf_events:appId"]
+  end
+
+  FM["funnelMatcher worker<br/>matcher-main consumer<br/>(çoklu stream tüketici)"]
+
+  PS -->|"push subscription"| GB
+  FB_API -->|"periodic GET"| PB
+  GB --> EXT
+  PB --> PERF
+  EXT -->|"XREADGROUP"| FM
+  PERF -->|"XREADGROUP"| FM
+
+  classDef gcp fill:#e8f0fe,stroke:#4285f4,color:#1a73e8
+  classDef fb fill:#fff3e0,stroke:#ffa000,color:#e65100
+  classDef be fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef redis fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class GCL_ERR,GCL_BIZ,SINK,PS gcp
+  class FB_HTTP,FB_TRACE,FB_API fb
+  class GB,PB,NORM,FM be
+  class EXT,PERF redis
+  </div>
+
+  <h3 style="margin-top: 28px; font-size: 17px;">GCL — Log tipleri ve eşleştirme</h3>
+  <table>
+    <thead>
+      <tr><th>Funnel adı</th><th>Durum</th><th>Log filtresi</th><th>Önemli alanlar</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>BES Satın Alma Akışı</td>
+        <td><span class="chip ok">Canlı</span></td>
+        <td><code>severity=INFO AND jsonPayload.type=BUSINESS AND jsonPayload.product="BES"</code></td>
+        <td><code>jsonPayload.data.screenName</code> · <code>order</code> · <code>transactionId</code> · <code>data.deviceId</code></td>
+      </tr>
+      <tr>
+        <td>Emeklilik Detayı</td>
+        <td><span class="chip warn">Geliştirme</span></td>
+        <td><code>severity=INFO AND jsonPayload.type=BUSINESS AND jsonPayload.product="PENSION"</code></td>
+        <td>Şema sabitleniyor · pilot ortamda</td>
+      </tr>
+      <tr>
+        <td>Otomatik Fon Dağılımı</td>
+        <td><span class="chip" style="background:#94a3b8">Backlog</span></td>
+        <td>—</td>
+        <td>Henüz tanımlanmadı</td>
+      </tr>
+      <tr>
+        <td>Servis Hata Funnelları</td>
+        <td><span class="chip warn">Geliştirme</span></td>
+        <td><code>severity=ERROR AND jsonPayload.type=NETWORK</code></td>
+        <td><code>jsonPayload.statusCode</code> · <code>serviceName</code> · <code>data.deviceId</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Firebase Perf — Threshold konfigürasyonu</h3>
+  <pre><code>// perfBridge.ts — periyodik tarama (5dk interval)
+{
+  "service": "BesPurchaseService",
+  "metric": "http_response_time_p95",
+  "threshold_ms": 2000,                  // p95 latency
+  "windowMin": 5,                        // son 5 dakika
+  "errorRateThreshold": 0.02,            // %2 üstü hata oranı
+  "action": "emit_perf_event"            // → perf_events:{appId}
+}
+// Emit edilen event:
+{
+  "source": "perf",
+  "service": "BesPurchaseService",
+  "deviceSegment": "all",                // tüm cihazlara / segment'e
+  "metric": { "p95": 2340, "errorRate": 0.034 },
+  "ts": 1750000000000
+}</code></pre>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Ortak event normalizasyonu</h3>
+  <p style="color: var(--ink-muted); margin-top: 0;">Üç farklı kaynak bridge katmanında tek şemaya çevriliyor, böylece <code>funnelMatcher</code> kaynak farkı gözetmeden adımları eşliyor.</p>
+  <pre><code>type NormalizedEvent = {
+  source: 'sdk' | 'gcl' | 'perf',
+  appId: string,
+  deviceId: string | null,               // perf'te bazen segment-level (null)
+  sessionId?: string,                    // sadece sdk için
+  screen?: string,                       // sdk: class adı · gcl: jsonPayload.screenName
+  ts: number,                            // unix ms
+  payload: Record&lt;string, any&gt;          // kaynağa özgü ham alanlar
+}</code></pre>
+</section>
+
+<!-- ============================================== -->
+<!-- 9. ZAMANLI İŞLER -->
+<!-- ============================================== -->
+<section class="card" id="scheduled">
+  <h2>9 · Zamanlı İşler — Scheduled Insights</h2>
+  <p class="lede">Funnel tetiklemesinden bağımsız, zaman bazlı insight gönderimleri. Üç tetik tipi: <code>cron</code>, <code>interval</code>, <code>on-demand</code>.</p>
+
+  <div class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontSize':'13px'}}}%%
+flowchart LR
+  subgraph SCH["⏰ Scheduler"]
+    direction TB
+    CRON["node-cron<br/>(takvim bazlı)"]
+    INT["setInterval<br/>(N dk periyodik)"]
+    OD["Manual REST<br/>POST /api/v1/scheduled/:id/run"]
+  end
+
+  subgraph EX["Örnek görevler"]
+    direction TB
+    T1["Günlük BES hatırlatma<br/>cron: 0 9 * * *"]
+    T2["Performans alarm taraması<br/>interval: 5dk"]
+    T3["Funnel restart kampanyası<br/>on-demand"]
+  end
+
+  IE["insightEngine"]
+  PG["insight_deliveries"]
+  WS["WebSocket Server"]
+  SDK["📱 iOS SDK"]
+
+  CRON --> T1
+  INT --> T2
+  OD --> T3
+  T1 -->|"resolve target_filter"| IE
+  T2 -->|"perf_events scan"| IE
+  T3 -->|"force_clear_optout + restart"| IE
+  IE -->|"frequency &amp; optout check"| PG
+  IE -->|"insight_push"| WS
+  WS --> SDK
+
+  classDef sch fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+  classDef job fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+  classDef be  fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class CRON,INT,OD sch
+  class T1,T2,T3 job
+  class IE,WS be
+  </div>
+
+  <h3 style="margin-top: 28px; font-size: 17px;">Görev türleri</h3>
+  <table>
+    <thead>
+      <tr><th>Tip</th><th>Kullanım</th><th>Hedef seçimi</th><th>Insight engine davranışı</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>cron</code></td>
+        <td>Günlük / haftalık iletişim akışları (örn. BES hatırlatma)</td>
+        <td><code>target_filter jsonb</code> · platform, ülke, session sayısı, son ziyaret</td>
+        <td>Frekans + opt-out kontrolünden geçer · offline ise <code>pending_insight</code></td>
+      </tr>
+      <tr>
+        <td><code>interval</code></td>
+        <td>Performans alarm taraması · canlı dashboard refresh</td>
+        <td><code>perf_events</code> stream'inden segment çıkarımı</td>
+        <td>Threshold aşıldığında etkilenen cihaz havuzuna push</td>
+      </tr>
+      <tr>
+        <td><code>on-demand</code></td>
+        <td>Funnel restart · acil duyuru · A/B kampanya</td>
+        <td>Portal üzerinden manuel seçim</td>
+        <td><code>force=true</code> ile gönderilebilir · UserDefaults optout temizlenir</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Scheduled task şeması</h3>
+  <pre><code>// scheduled_tasks tablosu (planlanan migration 0008)
+{
+  "id": "uuid",
+  "app_id": "uuid",
+  "name": "Günlük BES hatırlatma",
+  "trigger": {
+    "type": "cron" | "interval" | "on_demand",
+    "cron": "0 9 * * *",                 // cron için
+    "intervalMs": 300000                 // interval için
+  },
+  "insight_id": "uuid",                  // hangi insight gönderilecek
+  "target_filter": {
+    "platform": ["ios"],
+    "lastSeenWithinDays": 7,
+    "sessionCountMin": 1
+  },
+  "force": false,                        // optout bypass
+  "is_active": true,
+  "starts_at": "2026-06-15T00:00:00Z",
+  "expires_at": null
+}</code></pre>
+
+  <h3 style="margin-top: 24px; font-size: 17px;">Frekans ve opt-out etkileşimi</h3>
+  <table>
+    <thead>
+      <tr><th>Senaryo</th><th>Davranış</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Cron tetiklendi, cihaz opt-out etmiş</td><td><code>force=false</code> ise skip · <code>force=true</code> ise <code>force_clear_optout</code> yayını + push</td></tr>
+      <tr><td>Interval taraması performans alarmı buldu</td><td>Etkilenen cihaz havuzuna tek seferde push, frekans penceresi normal işler</td></tr>
+      <tr><td>On-demand restart kampanyası</td><td>Funnel restart → Redis cleanup + <code>force_clear_optout</code> + ilgili cihazlara push</td></tr>
+      <tr><td>Offline cihaz, cron tetiği geldi</td><td><code>pending_insight</code> kuyruğuna 24h TTL ile alınır · <code>sdk_init</code> sonrası flush</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  AppInsight Platform — Architecture &amp; Feature Reference · v1.0.0 · 2026-06-15 güncellemesi<br/>
+  Bu döküman <code>docs/feature_list_v1.0.0_2026-04-28.md</code>, <code>docs/gcl_funnel_architecture.md</code> ve <code>CLAUDE.md</code>'den türetilmiştir.<br/>
+  Sürüm notu: GCL entegrasyonu, Firebase Performance Monitoring ve Zamanlı İşler bölümleri eklendi · FunnelStep.source genişletildi (sdk | gcl | perf).
+</footer>
+
+<!-- Fullscreen zoom modal -->
+<div class="zoom-modal" id="zoomModal" role="dialog" aria-modal="true">
+  <div class="zoom-modal-bar">
+    <div class="zoom-modal-title" id="zoomTitle">Diagram</div>
+    <div class="zoom-modal-controls">
+      <button id="zmIn">＋ Yakınlaş</button>
+      <button id="zmOut">－ Uzaklaş</button>
+      <button id="zmReset">↺ Sıfırla</button>
+      <button id="zmFit">⤢ Sığdır</button>
+      <button id="zmDownload">⬇ SVG indir</button>
+      <button id="zmClose" class="close">✕ Kapat (Esc)</button>
+    </div>
+  </div>
+  <div class="zoom-modal-stage" id="zoomStage">
+    <div class="zoom-hint">Mouse tekerleği ile zoom · Sürükleyerek pan</div>
+  </div>
+</div>
+
+<script>
+  // ---- 1. Wait for mermaid to load (with timeout) ----
+  function waitForMermaid(timeoutMs, cb) {
+    var started = Date.now();
+    (function poll() {
+      if (window.mermaid) return cb(null);
+      if (Date.now() - started > timeoutMs) return cb(new Error('mermaid timeout'));
+      setTimeout(poll, 80);
+    })();
+  }
+
+  // ---- 2. Wrap each .mermaid into a .diagram-wrap with toolbar ----
+  function wrapDiagrams() {
+    document.querySelectorAll('.mermaid').forEach(function (el, idx) {
+      if (el.parentElement && el.parentElement.classList.contains('diagram-wrap')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'diagram-wrap';
+      wrap.dataset.diagramIndex = idx;
+
+      var toolbar = document.createElement('div');
+      toolbar.className = 'diagram-toolbar';
+      toolbar.innerHTML =
+        '<button class="zoom-btn" title="Tam ekran zoom">⛶ Tam ekran</button>' +
+        '<button class="copy-btn" title="SVG\'yi indir">⬇ SVG</button>';
+
+      el.parentNode.insertBefore(wrap, el);
+      wrap.appendChild(toolbar);
+      wrap.appendChild(el);
+    });
+  }
+
+  // ---- 3. Initialize mermaid + render ----
+  function initMermaid() {
+    if (!window.mermaid) return;
+    window.mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      securityLevel: 'loose',
+      flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' },
+      sequence: { useMaxWidth: false, mirrorActors: false, actorMargin: 60, messageMargin: 32 },
+      themeVariables: {
+        fontFamily: '-apple-system, "Inter", "Segoe UI", sans-serif',
+        fontSize: '14px'
+      }
+    });
+    return window.mermaid.run({ querySelector: '.mermaid' }).catch(function (e) {
+      console.error('Mermaid render error:', e);
+    });
+  }
+
+  // ---- 4. Fullscreen zoom modal ----
+  var modal = document.getElementById('zoomModal');
+  var stage = document.getElementById('zoomStage');
+  var titleEl = document.getElementById('zoomTitle');
+  var panZoomInst = null;
+  var currentSvgSource = null;
+
+  function openZoom(srcSvg, title) {
+    titleEl.textContent = title || 'Diagram';
+    // remove old SVG
+    Array.prototype.slice.call(stage.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+    var clone = srcSvg.cloneNode(true);
+    clone.removeAttribute('style');
+    clone.setAttribute('width', '100%');
+    clone.setAttribute('height', '100%');
+    stage.appendChild(clone);
+    currentSvgSource = clone;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    // attach pan/zoom
+    setTimeout(function () {
+      try {
+        if (panZoomInst) { panZoomInst.destroy(); panZoomInst = null; }
+        if (window.svgPanZoom) {
+          panZoomInst = window.svgPanZoom(clone, {
+            zoomEnabled: true,
+            controlIconsEnabled: false,
+            fit: true,
+            center: true,
+            minZoom: 0.3,
+            maxZoom: 8,
+            zoomScaleSensitivity: 0.4
+          });
+        }
+      } catch (e) { console.warn('pan-zoom init failed', e); }
+    }, 50);
+  }
+
+  function closeZoom() {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+    if (panZoomInst) { try { panZoomInst.destroy(); } catch(e){} panZoomInst = null; }
+  }
+
+  document.getElementById('zmClose').addEventListener('click', closeZoom);
+  document.getElementById('zmIn').addEventListener('click', function () { panZoomInst && panZoomInst.zoomIn(); });
+  document.getElementById('zmOut').addEventListener('click', function () { panZoomInst && panZoomInst.zoomOut(); });
+  document.getElementById('zmReset').addEventListener('click', function () { panZoomInst && panZoomInst.resetZoom() && panZoomInst.center(); });
+  document.getElementById('zmFit').addEventListener('click', function () { panZoomInst && panZoomInst.fit() && panZoomInst.center(); });
+  document.getElementById('zmDownload').addEventListener('click', function () {
+    if (!currentSvgSource) return;
+    downloadSvg(currentSvgSource, (titleEl.textContent || 'diagram') + '.svg');
+  });
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeZoom(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom(); });
+
+  // ---- 5. Download SVG helper ----
+  function downloadSvg(svgEl, filename) {
+    var clone = svgEl.cloneNode(true);
+    // restore standard size for download
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    var src = '<?xml version="1.0" standalone="no"?>\r\n' + clone.outerHTML;
+    var blob = new Blob([src], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+  }
+
+  // ---- 6. Hook toolbar buttons after render ----
+  function attachToolbarHandlers() {
+    document.querySelectorAll('.diagram-wrap').forEach(function (wrap) {
+      var section = wrap.closest('section.card');
+      var titleNode = section ? section.querySelector('h2') : null;
+      var title = titleNode ? titleNode.textContent.trim() : 'Diagram';
+
+      var zoomBtn = wrap.querySelector('.zoom-btn');
+      var copyBtn = wrap.querySelector('.copy-btn');
+
+      if (zoomBtn) {
+        zoomBtn.addEventListener('click', function () {
+          var svg = wrap.querySelector('svg');
+          if (svg) openZoom(svg, title);
+        });
+      }
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          var svg = wrap.querySelector('svg');
+          if (svg) downloadSvg(svg, title.replace(/[^\w\-]+/g,'_') + '.svg');
+        });
+      }
+      // also: click on SVG itself opens zoom
+      wrap.addEventListener('dblclick', function () {
+        var svg = wrap.querySelector('svg');
+        if (svg) openZoom(svg, title);
+      });
+    });
+  }
+
+  // ---- 7. Boot ----
+  document.addEventListener('DOMContentLoaded', function () {
+    wrapDiagrams();
+    waitForMermaid(8000, function (err) {
+      if (err) {
+        document.querySelectorAll('.mermaid').forEach(function (el) {
+          el.innerHTML = '<div style="padding:24px;color:#dc2626;font-family:monospace;text-align:center;">⚠️ Mermaid CDN yüklenemedi.<br/>İnternet bağlantısını veya tarayıcı console\'unu kontrol edin.</div>';
+        });
+        return;
+      }
+      var p = initMermaid();
+      if (p && p.then) p.then(attachToolbarHandlers);
+      else setTimeout(attachToolbarHandlers, 400);
+    });
+  });
+</script>
+</body>
+</html>

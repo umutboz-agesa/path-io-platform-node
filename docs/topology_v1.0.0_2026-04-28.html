@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AppInsight — Sistem Topolojisi (v1.0.0 / 2026-04-28)</title>
+
+<!-- Mermaid: 3 CDN fallback -->
+<script>
+  (function loadMermaid() {
+    var sources = [
+      'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js',
+      'https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js'
+    ];
+    var i = 0;
+    function tryLoad() {
+      if (i >= sources.length) {
+        document.addEventListener('DOMContentLoaded', function () {
+          document.querySelectorAll('.mermaid').forEach(function (el) {
+            el.innerHTML = '<div style="padding:24px;color:#dc2626;font-family:monospace;">Mermaid CDN yuklenemedi.</div>';
+          });
+        });
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = sources[i++];
+      s.onload = function () { window.__mermaidLoaded = true; };
+      s.onerror = function () { tryLoad(); };
+      document.head.appendChild(s);
+    }
+    tryLoad();
+  })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"
+        onerror="this.onerror=null;this.src='https://unpkg.com/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js'"></script>
+
+<style>
+  :root {
+    --panel: #ffffff;
+    --panel-border: #e2e8f0;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --accent: #2563eb;
+    --err: #dc2626;
+    --code-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #4338ca 100%);
+    color: #fff;
+    padding: 48px 32px 40px;
+  }
+  header.hero .wrap { max-width: 1200px; margin: 0 auto; }
+  header.hero h1 {
+    font-size: 32px; margin: 0 0 8px;
+    letter-spacing: -0.02em; font-weight: 700;
+  }
+  header.hero .subtitle { color: #cbd5e1; font-size: 15px; margin: 0 0 14px; }
+  header.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  header.hero .badge {
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px; }
+  section.card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 28px 32px 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04), 0 8px 24px rgba(15,23,42,0.04);
+  }
+  section.card h2 {
+    margin: 0 0 6px;
+    font-size: 22px; letter-spacing: -0.01em;
+  }
+  section.card .lede { color: var(--ink-muted); margin: 0 0 20px; font-size: 14px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 8px 0 14px; color: var(--ink-muted); }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  .diagram-wrap {
+    position: relative;
+    background: #fafafa;
+    border: 1px dashed var(--panel-border);
+    border-radius: 12px;
+    padding: 20px;
+    overflow: auto;
+    text-align: center;
+    min-height: 400px;
+  }
+  .mermaid {
+    min-height: 380px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .mermaid svg {
+    max-width: 100%;
+    height: auto !important;
+    min-height: 380px;
+  }
+  .diagram-toolbar {
+    position: absolute;
+    top: 8px; right: 8px;
+    display: flex; gap: 6px;
+    z-index: 5; opacity: 0.9;
+  }
+  .diagram-toolbar button {
+    background: #fff;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .diagram-toolbar button:hover {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--panel-border); vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  code {
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  .chip {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; color: #fff; margin-right: 4px;
+  }
+  .chip.client { background: #0ea5e9; }
+  .chip.fe { background: #7c3aed; }
+  .chip.be { background: #16a34a; }
+  .chip.cache { background: #dc2626; }
+  .chip.db { background: #ea580c; }
+  .chip.warn { background: #d97706; }
+
+  /* Fullscreen zoom modal */
+  .zoom-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15,23,42,0.92);
+    z-index: 1000; flex-direction: column;
+  }
+  .zoom-modal.open { display: flex; }
+  .zoom-modal-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 20px;
+    background: rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+  }
+  .zoom-modal-controls { display: flex; gap: 8px; }
+  .zoom-modal-controls button {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.20);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .zoom-modal-controls button:hover { background: rgba(255,255,255,0.22); }
+  .zoom-modal-controls button.close { background: var(--err); border-color: var(--err); }
+  .zoom-modal-stage {
+    flex: 1; overflow: hidden;
+    background: #fff;
+    margin: 16px;
+    border-radius: 12px;
+    position: relative;
+  }
+  .zoom-modal-stage svg { width: 100% !important; height: 100% !important; }
+  .zoom-hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.78); color: #fff;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px;
+    pointer-events: none;
+  }
+  footer { text-align: center; padding: 24px; color: var(--ink-muted); font-size: 13px; }
+
+  /* ===== Layered Architecture (HTML/CSS) ===== */
+  .layered {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 22px;
+  }
+  .layer {
+    border-radius: 10px;
+    padding: 14px 18px;
+    border: 1px solid;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .layer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 12px;
+  }
+  .layer-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .layer-tag {
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.7);
+    border: 1px solid rgba(15,23,42,0.08);
+    color: #0f172a;
+  }
+  .layer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+  }
+  .box {
+    background: #fff;
+    border: 1px solid rgba(15,23,42,0.10);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    box-shadow: 0 1px 1px rgba(15,23,42,0.04);
+  }
+  .box .b-title {
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+    font-size: 13px;
+  }
+  .box .b-meta {
+    color: var(--ink-muted);
+    font-size: 11.5px;
+  }
+  .box .b-meta code {
+    font-size: 11px;
+    background: #f1f5f9;
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+  /* layer color tokens */
+  .L-client    { background: #e0f2fe; border-color: #7dd3fc; }
+  .L-presentation { background: #dbeafe; border-color: #93c5fd; }
+  .L-comm      { background: #ede9fe; border-color: #c4b5fd; }
+  .L-api       { background: #dcfce7; border-color: #86efac; }
+  .L-service   { background: #d1fae5; border-color: #6ee7b7; }
+  .L-worker    { background: #fef3c7; border-color: #fcd34d; }
+  .L-cache     { background: #fee2e2; border-color: #fca5a5; }
+  .L-data      { background: #fed7aa; border-color: #fdba74; }
+  .L-infra     { background: #f1f5f9; border-color: #cbd5e1; }
+  .L-external  { background: #fffbeb; border-color: #fde68a; border-style: dashed; }
+
+  .layer-flow {
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 18px;
+    line-height: 0;
+    padding: 2px 0;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>AppInsight Sistem Topolojisi</h1>
+    <p class="subtitle">Client tier, Backend (REST + WebSocket + Workers), Cache/Stream, Persistence — port ve protokoller</p>
+    <div class="badges">
+      <span class="badge">v1.0.0</span>
+      <span class="badge">2026-04-28</span>
+      <span class="badge">iOS SDK v1.2.13</span>
+      <span class="badge">Backend Node.js 25</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="card">
+  <h2>Sistem Topolojisi</h2>
+  <p class="lede">Tum bilesenler, port ve protokol bilgileri ile birlikte. Diagrami buyutmek icin sag ustteki "Tam ekran" butonuna tikla.</p>
+
+  <div class="legend">
+    <span class="item"><span class="swatch" style="background:#0ea5e9"></span> Client tier</span>
+    <span class="item"><span class="swatch" style="background:#7c3aed"></span> Frontend tier</span>
+    <span class="item"><span class="swatch" style="background:#16a34a"></span> Backend tier</span>
+    <span class="item"><span class="swatch" style="background:#dc2626"></span> Cache / Stream</span>
+    <span class="item"><span class="swatch" style="background:#ea580c"></span> Persistence</span>
+    <span class="item"><span class="swatch" style="background:#64748b"></span> Infrastructure</span>
+    <span class="item"><span class="swatch" style="background:#d97706"></span> External (planlandi)</span>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-toolbar">
+      <button class="zoom-btn">Tam ekran</button>
+      <button class="dl-btn">SVG indir</button>
+    </div>
+    <div class="mermaid">
+flowchart TB
+  subgraph CLIENT["CLIENT TIER"]
+    direction LR
+    IOS["iOS App<br/>Swift 5.7 - UIKit<br/>iOS 15+<br/>AppInsight SDK v1.2.13<br/>SPM, sifir bagimlilik"]
+    BROWSER["Web Browser<br/>Chrome - Safari - Firefox<br/>HTTPS + WSS"]
+  end
+
+  subgraph FE["FRONTEND TIER - port 5173"]
+    direction TB
+    WEB["React 18 SPA<br/>Vite dev server<br/>TypeScript<br/>TailwindCSS<br/>TanStack Query"]
+  end
+
+  subgraph BE["BACKEND TIER - Node.js 25 - TypeScript"]
+    direction TB
+    REST["REST API - port 3000<br/>Fastify 4<br/>prefix /api/v1<br/>HTTP + JSON<br/>Drizzle ORM"]
+    WSS["WebSocket Server - port 3001<br/>ws library<br/>endpoints /sdk + /portal<br/>persistent + backoff"]
+    WORKERS["Workers - in-process<br/>funnelMatcher - matcher-main<br/>eventProcessor - worker-main<br/>insightEngine 500ms loop"]
+    REST -.->|"shared services"| WORKERS
+    WSS -.->|"shared services"| WORKERS
+  end
+
+  subgraph CACHE["CACHE + STREAM TIER"]
+    direction TB
+    REDIS["Redis 7 - port 6379<br/>Streams + KV<br/>events:appId<br/>funnel_state<br/>insight_optout<br/>pending_insight 24h TTL"]
+  end
+
+  subgraph DBT["PERSISTENCE TIER"]
+    direction TB
+    PG["PostgreSQL 15 - port 5432<br/>Drizzle migrations 0000-0007<br/>apps - funnels - insights<br/>devices - sessions<br/>insight_deliveries<br/>deeplink_pages"]
+    TS["TimescaleDB extension<br/>same PG instance, port 5432<br/>hypertable screen_events<br/>time partitioning"]
+  end
+
+  subgraph INFRA["INFRASTRUCTURE"]
+    direction LR
+    DOCKER["Docker Compose<br/>postgres + redis containers<br/>start.sh - stop.sh"]
+  end
+
+  subgraph EXT["EXTERNAL - Planlandi"]
+    direction TB
+    GCL["Google Cloud Logging<br/>projects agesa-mobil-log<br/>Pub/Sub - gclBridge.ts<br/>FAZ 1-5"]
+  end
+
+  IOS -->|"WSS port 3001 /sdk<br/>sdk_init - screen_event<br/>insight_action"| WSS
+  BROWSER -->|"HTTPS port 5173<br/>static assets"| WEB
+  WEB -->|"HTTPS port 3000<br/>/api/v1/* - CORS"| REST
+  WEB <-->|"WSS port 3001 /portal<br/>live_event invalidate"| WSS
+
+  REST -->|"SQL"| PG
+  REST -->|"SQL hypertable"| TS
+  REST -->|"cache invalidate"| REDIS
+
+  WSS -->|"XADD events:appId"| REDIS
+  WORKERS -->|"XREADGROUP"| REDIS
+  WORKERS -->|"INSERT screen_events"| TS
+  WORKERS -->|"R/W funnel_state<br/>insight_optout - pending"| REDIS
+
+  PG -.->|"contains extension"| TS
+  GCL -.->|"Pub/Sub - planlandi"| WORKERS
+  DOCKER -.->|"hosts"| PG
+  DOCKER -.->|"hosts"| REDIS
+
+  classDef client fill:#e0f2fe,stroke:#0ea5e9,stroke-width:2px,color:#0c4a6e
+  classDef fe fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95
+  classDef be fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+  classDef cache fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
+  classDef pg fill:#fed7aa,stroke:#ea580c,stroke-width:2px,color:#7c2d12
+  classDef infra fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#0f172a
+  classDef ext fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f
+
+  class IOS,BROWSER client
+  class WEB fe
+  class REST,WSS,WORKERS be
+  class REDIS cache
+  class PG,TS pg
+  class DOCKER infra
+  class GCL ext
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Port ve Protokol Ozeti</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Bilesen</th>
+        <th>Port</th>
+        <th>Protokol</th>
+        <th>Endpoint / Path</th>
+        <th>Tuketici</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="chip fe">Web Portal</span> Vite dev server</td>
+        <td><code>5173</code></td>
+        <td>HTTP / HTTPS</td>
+        <td><code>/</code> SPA</td>
+        <td>Browser</td>
+      </tr>
+      <tr>
+        <td><span class="chip be">REST API</span> Fastify 4</td>
+        <td><code>3000</code></td>
+        <td>HTTP / HTTPS - JSON</td>
+        <td>
+          <code>/api/v1/apps</code><br/>
+          <code>/api/v1/funnels</code><br/>
+          <code>/api/v1/insights</code><br/>
+          <code>/api/v1/devices</code><br/>
+          <code>/api/v1/screens</code><br/>
+          <code>/api/v1/templates</code><br/>
+          <code>/api/v1/deeplink-pages</code><br/>
+          <code>/api/version</code>
+        </td>
+        <td>Web Portal - Admin</td>
+      </tr>
+      <tr>
+        <td><span class="chip be">WebSocket Server</span> ws library</td>
+        <td><code>3001</code></td>
+        <td>WS / WSS</td>
+        <td><code>/sdk</code> iOS baglantisi<br/><code>/portal</code> live feed</td>
+        <td>iOS SDK - Web Portal</td>
+      </tr>
+      <tr>
+        <td><span class="chip db">PostgreSQL 15</span></td>
+        <td><code>5432</code></td>
+        <td>TCP - libpq</td>
+        <td>DB <code>actionable_insight</code></td>
+        <td>Backend REST + Workers</td>
+      </tr>
+      <tr>
+        <td><span class="chip db">TimescaleDB</span> PG extension</td>
+        <td><code>5432</code></td>
+        <td>TCP - libpq</td>
+        <td>Hypertable <code>screen_events</code></td>
+        <td>eventProcessor worker</td>
+      </tr>
+      <tr>
+        <td><span class="chip cache">Redis 7</span></td>
+        <td><code>6379</code></td>
+        <td>RESP TCP</td>
+        <td>Stream <code>events:{appId}</code><br/>KV state, optout, pending</td>
+        <td>Workers - insightEngine - WSS</td>
+      </tr>
+      <tr>
+        <td><span class="chip client">iOS SDK</span></td>
+        <td>-</td>
+        <td>WSS outbound</td>
+        <td>WebSocketManager - persistent</td>
+        <td>iOS app icine embed</td>
+      </tr>
+      <tr style="background:#fffbeb;">
+        <td><span class="chip warn">GCL Planlandi</span></td>
+        <td>Pub/Sub</td>
+        <td>gRPC</td>
+        <td>Topic agesa-mobil-log</td>
+        <td>gclBridge.ts - Redis ext_events</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Katmanli Mimari — Layered Architecture</h2>
+  <p class="lede">Her katman bir sorumluluk grubu. Yukaridan asagiya: client istegi sirasiyla katmanlari geciyor, asagidan yukariya cevap dolaniyor.</p>
+
+  <div class="layered">
+
+    <!-- 1. CLIENT LAYER -->
+    <div class="layer L-client">
+      <div class="layer-head">
+        <div class="layer-title">1. Client Layer</div>
+        <span class="layer-tag">End-user devices</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">iOS App</div>
+          <div class="b-meta">Swift 5.7 - UIKit - iOS 15+<br/>Bundle <code>tr.com.agesa.mobile</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">Web Browser</div>
+          <div class="b-meta">Chrome - Safari - Firefox<br/>HTTPS + WSS</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 2. PRESENTATION LAYER -->
+    <div class="layer L-presentation">
+      <div class="layer-head">
+        <div class="layer-title">2. Presentation Layer</div>
+        <span class="layer-tag">UI rendering</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">SDK Presenter</div>
+          <div class="b-meta">DefaultInsightPresenter<br/>Banner / Modal / Toast UIView</div>
+        </div>
+        <div class="box">
+          <div class="b-title">React 18 SPA</div>
+          <div class="b-meta">Vite - TS - TailwindCSS<br/>port <code>5173</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">TanStack Query</div>
+          <div class="b-meta">Cache + invalidate<br/>10s polling fallback</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 3. COMMUNICATION LAYER -->
+    <div class="layer L-comm">
+      <div class="layer-head">
+        <div class="layer-title">3. Communication Layer</div>
+        <span class="layer-tag">Transport / Protocol</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">SDK WebSocketManager</div>
+          <div class="b-meta">Persistent WSS<br/>Exponential backoff<br/>v1.1.6 timeout=0</div>
+        </div>
+        <div class="box">
+          <div class="b-title">HTTPS Client</div>
+          <div class="b-meta">Web Portal - REST<br/>CORS + JSON</div>
+        </div>
+        <div class="box">
+          <div class="b-title">WS Server</div>
+          <div class="b-meta">port <code>3001</code><br/><code>/sdk</code> + <code>/portal</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">REST API Gateway</div>
+          <div class="b-meta">port <code>3000</code><br/>Fastify 4 - prefix <code>/api/v1</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 4. API ROUTING LAYER -->
+    <div class="layer L-api">
+      <div class="layer-head">
+        <div class="layer-title">4. API / Routing Layer</div>
+        <span class="layer-tag">Controllers</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">apps.ts</div>
+          <div class="b-meta"><code>/api/v1/apps</code><br/>API key, bundle ids</div>
+        </div>
+        <div class="box">
+          <div class="b-title">funnels.ts</div>
+          <div class="b-meta"><code>/api/v1/funnels</code><br/>CRUD + restart + history</div>
+        </div>
+        <div class="box">
+          <div class="b-title">insights.ts</div>
+          <div class="b-meta"><code>/api/v1/insights</code><br/>CRUD + frequency</div>
+        </div>
+        <div class="box">
+          <div class="b-title">devices.ts</div>
+          <div class="b-meta"><code>/api/v1/devices</code><br/>last_seen, sessions</div>
+        </div>
+        <div class="box">
+          <div class="b-title">screens.ts</div>
+          <div class="b-meta"><code>/api/v1/screens</code><br/>Auto-discover</div>
+        </div>
+        <div class="box">
+          <div class="b-title">templates.ts</div>
+          <div class="b-meta"><code>/api/v1/templates</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">deeplinkPages.ts</div>
+          <div class="b-meta"><code>/api/v1/deeplink-pages</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">messageRouter</div>
+          <div class="b-meta">WS mesaj yonlendirme<br/>type-based dispatch</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 5. SERVICE LAYER -->
+    <div class="layer L-service">
+      <div class="layer-head">
+        <div class="layer-title">5. Service Layer (Business Logic)</div>
+        <span class="layer-tag">Domain services</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">insightEngine</div>
+          <div class="b-meta">Frequency - opt-out kontrol<br/>Pending delivery 500ms loop<br/>force_clear_optout broadcast</div>
+        </div>
+        <div class="box">
+          <div class="b-title">funnelService</div>
+          <div class="b-meta">CRUD + restart + history<br/>Redis + DB cleanup</div>
+        </div>
+        <div class="box">
+          <div class="b-title">sdkConnectionManager</div>
+          <div class="b-meta">In-memory WS map<br/>flushPending on sdk_init</div>
+        </div>
+        <div class="box">
+          <div class="b-title">portalConnectionManager</div>
+          <div class="b-meta">Live feed broadcast<br/>WS <code>/portal</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 6. WORKER LAYER -->
+    <div class="layer L-worker">
+      <div class="layer-head">
+        <div class="layer-title">6. Worker Layer (Async Processing)</div>
+        <span class="layer-tag">Stream consumers</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">funnelMatcher</div>
+          <div class="b-meta">Consumer <code>matcher-main</code><br/>Stream <code>events:appId</code><br/>matchType - dwell condition</div>
+        </div>
+        <div class="box">
+          <div class="b-title">eventProcessor</div>
+          <div class="b-meta">Consumer <code>worker-main</code><br/>INSERT screen_events<br/>TimescaleDB hypertable</div>
+        </div>
+        <div class="box">
+          <div class="b-title">Pending Delivery Loop</div>
+          <div class="b-meta">setInterval 500ms<br/>SCAN pending_insight</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 7. DATA ACCESS LAYER -->
+    <div class="layer L-cache">
+      <div class="layer-head">
+        <div class="layer-title">7. Data Access Layer</div>
+        <span class="layer-tag">ORM + Redis client</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">Drizzle ORM</div>
+          <div class="b-meta">Type-safe queries<br/>Migrations 0000-0007</div>
+        </div>
+        <div class="box">
+          <div class="b-title">Redis Client (ioredis)</div>
+          <div class="b-meta">Stream API + KV<br/>XADD - XREADGROUP</div>
+        </div>
+        <div class="box">
+          <div class="b-title">Cache helper</div>
+          <div class="b-meta"><code>funnels_cache:appId</code><br/>60s TTL</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-flow">&#x2193;</div>
+
+    <!-- 8. PERSISTENCE LAYER -->
+    <div class="layer L-data">
+      <div class="layer-head">
+        <div class="layer-title">8. Persistence Layer</div>
+        <span class="layer-tag">Stateful storage</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">PostgreSQL 15</div>
+          <div class="b-meta">port <code>5432</code><br/>apps - funnels - insights<br/>devices - sessions<br/>insight_deliveries</div>
+        </div>
+        <div class="box">
+          <div class="b-title">TimescaleDB</div>
+          <div class="b-meta">PG extension - port <code>5432</code><br/>Hypertable <code>screen_events</code><br/>Time partitioning</div>
+        </div>
+        <div class="box">
+          <div class="b-title">Redis 7 (KV + Stream)</div>
+          <div class="b-meta">port <code>6379</code><br/>events - funnel_state<br/>insight_optout - pending_insight</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. INFRASTRUCTURE LAYER -->
+    <div class="layer L-infra" style="margin-top: 8px;">
+      <div class="layer-head">
+        <div class="layer-title">9. Infrastructure Layer</div>
+        <span class="layer-tag">Hosting</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">Docker Compose</div>
+          <div class="b-meta">postgres + redis containers<br/><code>start.sh</code> / <code>stop.sh</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">Node.js 25 process</div>
+          <div class="b-meta">REST + WS + Workers<br/>tek process - shared memory</div>
+        </div>
+        <div class="box">
+          <div class="b-title">Vite Dev Server</div>
+          <div class="b-meta">Web Portal<br/>Hot reload</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. EXTERNAL (PLANNED) -->
+    <div class="layer L-external" style="margin-top: 8px;">
+      <div class="layer-head">
+        <div class="layer-title">10. External (Planlandi)</div>
+        <span class="layer-tag">3rd-party</span>
+      </div>
+      <div class="layer-grid">
+        <div class="box">
+          <div class="b-title">Google Cloud Logging</div>
+          <div class="b-meta">projects <code>agesa-mobil-log</code></div>
+        </div>
+        <div class="box">
+          <div class="b-title">Pub/Sub Bridge</div>
+          <div class="b-meta"><code>gclBridge.ts</code><br/>FAZ 1 - 5</div>
+        </div>
+        <div class="box">
+          <div class="b-title">External Events Stream</div>
+          <div class="b-meta"><code>ext_events:appId</code><br/>FunnelStep <code>source: gcl</code></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="card">
+  <h2>Deployment Topolojisi</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Tier</th>
+        <th>Surec / Container</th>
+        <th>Calistirma</th>
+        <th>State</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Frontend</td>
+        <td><code>vite</code> dev server</td>
+        <td><code>npm run dev</code> (web/)</td>
+        <td>Stateless - static bundle</td>
+      </tr>
+      <tr>
+        <td>Backend</td>
+        <td>Tek Node.js process - TS-Node-Dev</td>
+        <td><code>start.sh</code></td>
+        <td><strong>In-memory:</strong> sdkConnManager (restart'ta sifirlanir, flushPending ile recovery)</td>
+      </tr>
+      <tr>
+        <td>Workers</td>
+        <td>In-process (ayni Node)</td>
+        <td>Backend ile birlikte boot</td>
+        <td>Redis Stream consumer group - sabit isim</td>
+      </tr>
+      <tr>
+        <td>Cache</td>
+        <td><code>redis:7</code> container</td>
+        <td>Docker Compose</td>
+        <td>RDB snapshot - funnel state + frequency</td>
+      </tr>
+      <tr>
+        <td>DB</td>
+        <td><code>timescale/timescaledb-ha</code> container</td>
+        <td>Docker Compose</td>
+        <td>Volume mount - WAL</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  AppInsight Topology Diagram - v1.0.0 - 2026-04-28
+</footer>
+
+<!-- Fullscreen zoom modal -->
+<div class="zoom-modal" id="zoomModal">
+  <div class="zoom-modal-bar">
+    <div style="font-weight:600;">Sistem Topolojisi</div>
+    <div class="zoom-modal-controls">
+      <button id="zmIn">+ Yakinlas</button>
+      <button id="zmOut">- Uzaklas</button>
+      <button id="zmReset">Sifirla</button>
+      <button id="zmFit">Sigdir</button>
+      <button id="zmDownload">SVG indir</button>
+      <button id="zmClose" class="close">Kapat (Esc)</button>
+    </div>
+  </div>
+  <div class="zoom-modal-stage" id="zoomStage">
+    <div class="zoom-hint">Mouse tekerlegi ile zoom - Suruklerek pan</div>
+  </div>
+</div>
+
+<script>
+  function waitForMermaid(timeoutMs, cb) {
+    var started = Date.now();
+    (function poll() {
+      if (window.mermaid) return cb(null);
+      if (Date.now() - started > timeoutMs) return cb(new Error('mermaid timeout'));
+      setTimeout(poll, 80);
+    })();
+  }
+
+  function initMermaid() {
+    if (!window.mermaid) return;
+    window.mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      securityLevel: 'loose',
+      flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+      themeVariables: {
+        fontFamily: '-apple-system, "Inter", "Segoe UI", sans-serif',
+        fontSize: '14px',
+        primaryColor: '#fff',
+        primaryTextColor: '#0f172a',
+        primaryBorderColor: '#cbd5e1',
+        lineColor: '#475569'
+      }
+    });
+    return window.mermaid.run({ querySelector: '.mermaid' }).catch(function (e) {
+      console.error('Mermaid render error:', e);
+      document.querySelectorAll('.mermaid').forEach(function (el) {
+        if (!el.querySelector('svg')) {
+          el.innerHTML = '<div style="padding:24px;color:#dc2626;font-family:monospace;text-align:left;white-space:pre-wrap;">Mermaid parse hatasi:\n' + (e && e.message || e) + '</div>';
+        }
+      });
+    });
+  }
+
+  // Zoom modal
+  var modal = document.getElementById('zoomModal');
+  var stage = document.getElementById('zoomStage');
+  var panZoomInst = null;
+  var currentSvg = null;
+
+  function openZoom(srcSvg) {
+    Array.prototype.slice.call(stage.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+    var clone = srcSvg.cloneNode(true);
+    clone.removeAttribute('style');
+    clone.setAttribute('width', '100%');
+    clone.setAttribute('height', '100%');
+    stage.appendChild(clone);
+    currentSvg = clone;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () {
+      try {
+        if (panZoomInst) { panZoomInst.destroy(); panZoomInst = null; }
+        if (window.svgPanZoom) {
+          panZoomInst = window.svgPanZoom(clone, {
+            zoomEnabled: true, controlIconsEnabled: false,
+            fit: true, center: true,
+            minZoom: 0.3, maxZoom: 8,
+            zoomScaleSensitivity: 0.4
+          });
+        }
+      } catch (e) { console.warn('pan-zoom init failed', e); }
+    }, 50);
+  }
+  function closeZoom() {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+    if (panZoomInst) { try { panZoomInst.destroy(); } catch(e){} panZoomInst = null; }
+  }
+
+  document.getElementById('zmClose').addEventListener('click', closeZoom);
+  document.getElementById('zmIn').addEventListener('click', function () { panZoomInst && panZoomInst.zoomIn(); });
+  document.getElementById('zmOut').addEventListener('click', function () { panZoomInst && panZoomInst.zoomOut(); });
+  document.getElementById('zmReset').addEventListener('click', function () { panZoomInst && panZoomInst.resetZoom() && panZoomInst.center(); });
+  document.getElementById('zmFit').addEventListener('click', function () { panZoomInst && panZoomInst.fit() && panZoomInst.center(); });
+  document.getElementById('zmDownload').addEventListener('click', function () {
+    if (!currentSvg) return;
+    downloadSvg(currentSvg, 'topology.svg');
+  });
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeZoom(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom(); });
+
+  function downloadSvg(svgEl, filename) {
+    var clone = svgEl.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    var src = '<?xml version="1.0" standalone="no"?>\r\n' + clone.outerHTML;
+    var blob = new Blob([src], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+  }
+
+  function attachToolbarHandlers() {
+    document.querySelectorAll('.diagram-wrap').forEach(function (wrap) {
+      var zoomBtn = wrap.querySelector('.zoom-btn');
+      var dlBtn = wrap.querySelector('.dl-btn');
+      if (zoomBtn) zoomBtn.addEventListener('click', function () {
+        var svg = wrap.querySelector('svg');
+        if (svg) openZoom(svg);
+      });
+      if (dlBtn) dlBtn.addEventListener('click', function () {
+        var svg = wrap.querySelector('svg');
+        if (svg) downloadSvg(svg, 'topology.svg');
+      });
+      wrap.addEventListener('dblclick', function () {
+        var svg = wrap.querySelector('svg');
+        if (svg) openZoom(svg);
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    waitForMermaid(8000, function (err) {
+      if (err) {
+        document.querySelectorAll('.mermaid').forEach(function (el) {
+          el.innerHTML = '<div style="padding:24px;color:#dc2626;">Mermaid CDN yuklenemedi.</div>';
+        });
+        return;
+      }
+      var p = initMermaid();
+      if (p && p.then) p.then(attachToolbarHandlers);
+      else setTimeout(attachToolbarHandlers, 400);
+    });
+  });
+</script>
+</body>
+</html>
