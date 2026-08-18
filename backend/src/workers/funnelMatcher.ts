@@ -252,7 +252,14 @@ async function evaluateSdkFunnel(
   state.currentStep  += 1
   state.stepEnteredAt = ts
 
-  if (state.currentStep > funnel.steps.length) {
+  // NOT: koşul `>` değil `>=` olmalı. currentStep "tamamlanan adım sayısı"dır;
+  // N adımlı funnel'da son adım eşleştiğinde currentStep === N olur. `>` iken bu dal
+  // hiç çalışmıyordu: yukarıdaki `if (!nextStep)` dalı aynı durumu daha önce yakalayıp
+  // "crash recovery" olarak tamamlıyordu. Sonuçları (1) funnel son adımda değil, SONRAKİ
+  // herhangi bir eventte tetikleniyordu — kullanıcı uygulamayı kapatırsa hiç tetiklenmiyordu,
+  // (2) o dal funnel_visit_fired yazmadığı için session_once çok adımlı funnel'larda
+  // işlemiyordu. Artık `!nextStep` dalı yalnızca gerçekten bozuk durumlar için kalıyor.
+  if (state.currentStep >= funnel.steps.length) {
     if (funnel.triggerMode === 'session_once') {
       const visitKey = `funnel_visit_fired:${funnel.id}:${deviceId}:${sessionId}`
       if (await redis.exists(visitKey)) { await redis.del(stateKey); return }
