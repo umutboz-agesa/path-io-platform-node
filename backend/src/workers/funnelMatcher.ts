@@ -342,7 +342,12 @@ async function evaluateGclFunnel(
   state.stepEnteredAt = ts
   state.gclData       = updatedGclData
 
-  if (state.currentStep > funnel.steps.length) {
+  // `>` değil `>=` — SDK yolundaki hatanın kardeşi. GCL yolunda sonucu daha ağır: yukarıdaki
+  // `if (!nextStep || nextStep.source !== 'gcl') return` satırı SDK'daki gibi crash-recovery ile
+  // TAMAMLAMIYOR, sessizce dönüyor. Yani çok adımlı GCL funnel'ı son adımda takılı kalıyor ve
+  // araya bir SDK eventi girip SDK matcher'ın crash-recovery dalını tetiklemezse hiç
+  // tetiklenmiyordu.
+  if (state.currentStep >= funnel.steps.length) {
     logger.info({ deviceId, funnel: funnel.name }, 'GCL funnel completed')
     await insightEngine.evaluate(makeTriggerCtx(funnel, deviceId, appId, ts, event.screen_name ?? '', 'funnel_completed', 'gcl', updatedGclData))
     await redis.del(stateKey)
