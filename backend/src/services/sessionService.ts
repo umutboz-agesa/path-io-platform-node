@@ -1,4 +1,4 @@
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and, desc, isNull } from 'drizzle-orm'
 import { db } from '../db/postgres/client'
 import { sessions } from '../db/postgres/schema'
 import { tsdbPool } from '../db/timescale/client'
@@ -39,7 +39,10 @@ export const sessionService = {
     await db
       .update(sessions)
       .set({ endedAt: new Date() })
-      .where(and(eq(sessions.id, sessionId), eq(sessions.endedAt, null as unknown as Date)))
+      // `eq(x, null)` SQL'de `ended_at = NULL` üretir ve ASLA doğru olmaz; koşul hiçbir satırı
+      // eşleştirmediği için oturumlar hiç kapanmıyordu (344 oturumun 0'ında ended_at doluydu).
+      // NULL kontrolü `isNull` ile yapılmalı.
+      .where(and(eq(sessions.id, sessionId), isNull(sessions.endedAt)))
   },
 
   async getByDevice(appId: string, deviceId: string, limit = 20) {
