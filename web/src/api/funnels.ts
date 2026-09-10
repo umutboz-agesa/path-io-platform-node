@@ -1,8 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import axios from 'axios'
+import { apiClient as api } from './client'
 import type { Funnel, CreateFunnelInput, UpdateFunnelInput, InsightDelivery } from '../types/api'
-
-const api = axios.create({ baseURL: 'http://localhost:3000' })
 
 const keys = {
   list: (appId: string) => ['funnels', appId] as const,
