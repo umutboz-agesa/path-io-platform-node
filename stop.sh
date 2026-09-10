@@ -14,11 +14,22 @@ pkill -9 -f "wrap.js src/index.ts" 2>/dev/null
 sleep 1
 
 # Fallback: kill by port for anything still holding the ports
+#
+# :8080 artık Java admin servisinin portu (path-io-backend-java). Bu script yalnız
+# Node platformunu durdurmalı — Java süreçleri ATLANIR. Aksi halde Node'u her
+# yeniden başlatışta Java admin de sessizce ölür.
 for PORT in 3000 3001 5173 8080; do
   PIDS=$(lsof -ti:$PORT 2>/dev/null)
-  if [ -n "$PIDS" ]; then
-    kill -9 $PIDS 2>/dev/null && echo "   ✓ :$PORT kapatıldı"
-  fi
+  for PID in $PIDS; do
+    CMD=$(ps -p "$PID" -o comm= 2>/dev/null)
+    case "$CMD" in
+      *java*)
+        echo "   ⏭  :$PORT Java süreci ($PID) — atlandı"
+        continue
+        ;;
+    esac
+    kill -9 "$PID" 2>/dev/null && echo "   ✓ :$PORT kapatıldı"
+  done
 done
 
 # Docker servisleri durdur
