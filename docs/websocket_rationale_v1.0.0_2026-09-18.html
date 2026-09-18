@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppInsight Canlı Bağlantı Künyesi</title>
+
+<style>
+  :root {
+    --ground: #F4F6F8;
+    --surface: #FFFFFF;
+    --sunken: #EDF0F4;
+    --ink: #131820;
+    --ink-soft: #4A5563;
+    --ink-faint: #7A8595;
+    --rule: #D8DDE4;
+    --rule-soft: #E8ECF0;
+
+    --steel: #2B5C86;
+    --steel-bg: #E6EEF6;
+    --brass: #7A6338;
+    --brass-bg: #F5EFE2;
+    --signal: #A03D28;
+    --signal-bg: #F8EAE6;
+    --ok: #3F6B4A;
+
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #11151B;
+      --surface: #191E26;
+      --sunken: #14181F;
+      --ink: #E3E7EC;
+      --ink-soft: #A8B2BE;
+      --ink-faint: #78838F;
+      --rule: #2C333D;
+      --rule-soft: #232931;
+
+      --steel: #7FB0DA;
+      --steel-bg: #17262F;
+      --brass: #C9B078;
+      --brass-bg: #2A2519;
+      --signal: #E08A72;
+      --signal-bg: #2E1E1A;
+      --ok: #7FB08C;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #11151B;
+    --surface: #191E26;
+    --sunken: #14181F;
+    --ink: #E3E7EC;
+    --ink-soft: #A8B2BE;
+    --ink-faint: #78838F;
+    --rule: #2C333D;
+    --rule-soft: #232931;
+
+    --steel: #7FB0DA;
+    --steel-bg: #17262F;
+    --brass: #C9B078;
+    --brass-bg: #2A2519;
+    --signal: #E08A72;
+    --signal-bg: #2E1E1A;
+    --ok: #7FB08C;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    margin: 0;
+    padding: 0 24px 96px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .plate { max-width: 1060px; margin: 0 auto; }
+
+  header { padding: 72px 0 40px; border-bottom: 2px solid var(--ink); }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-faint); margin: 0 0 20px;
+  }
+  h1 {
+    font-size: clamp(34px, 5.5vw, 54px); line-height: 1.05;
+    letter-spacing: -0.025em; font-weight: 700; margin: 0 0 20px; text-wrap: balance;
+  }
+  .lede { font-size: 19px; color: var(--ink-soft); max-width: 64ch; margin: 0; }
+
+  section { padding: 56px 0 0; }
+  .sec-head {
+    display: flex; align-items: baseline; gap: 14px;
+    border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin-bottom: 28px;
+  }
+  .sec-num { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); letter-spacing: 0.08em; }
+  h2 { font-size: 25px; letter-spacing: -0.015em; font-weight: 650; margin: 0; text-wrap: balance; }
+  h3 { font-size: 17px; font-weight: 650; margin: 34px 0 12px; letter-spacing: -0.01em; }
+  p { max-width: 68ch; }
+  p.note { color: var(--ink-soft); font-size: 15px; }
+
+  /* künye */
+  .kunye {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 40px 0 0;
+  }
+  .kunye > div { background: var(--surface); padding: 17px 18px; }
+  .kunye dt {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--ink-faint); margin-bottom: 7px;
+  }
+  .kunye dd { margin: 0; font-size: 15px; color: var(--ink); }
+  .kunye dd span { color: var(--ink-faint); font-size: 13.5px; }
+
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 15px;
+    background: var(--surface); border: 1px solid var(--rule);
+  }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint);
+    font-weight: 500; padding: 12px 14px; border-bottom: 1px solid var(--rule); white-space: nowrap;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 13px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  td.mid { vertical-align: middle; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.04em; padding: 2px 7px; border-radius: 2px; white-space: nowrap;
+  }
+  .chip.steel { background: var(--steel-bg); color: var(--steel); }
+  .chip.brass { background: var(--brass-bg); color: var(--brass); }
+  .chip.sig   { background: var(--signal-bg); color: var(--signal); }
+
+  figure {
+    margin: 28px 0; background: var(--surface); border: 1px solid var(--rule);
+    padding: 28px 24px 20px; overflow-x: auto;
+  }
+  figure svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  figcaption {
+    font-size: 14px; color: var(--ink-soft); margin-top: 20px; padding-top: 14px;
+    border-top: 1px solid var(--rule-soft); max-width: 72ch;
+  }
+
+  code.k {
+    font-family: var(--mono); font-size: 0.9em;
+    background: var(--sunken); padding: 1px 5px; border-radius: 2px;
+  }
+
+  ul.tight { max-width: 68ch; padding-left: 20px; }
+  ul.tight li { margin-bottom: 7px; }
+
+  .callout {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-left: 3px solid var(--steel); padding: 18px 20px; margin: 22px 0;
+  }
+  .callout.warn { border-left-color: var(--signal); }
+  .callout h4 { margin: 0 0 8px; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .callout p { margin: 0 0 8px; font-size: 15px; color: var(--ink-soft); max-width: 76ch; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* aşama listesi */
+  .stages { display: flex; flex-direction: column; gap: 2px; margin: 24px 0; }
+  .stage {
+    display: grid; grid-template-columns: 30px 1fr; gap: 16px;
+    background: var(--surface); border: 1px solid var(--rule); padding: 16px 18px;
+  }
+  .stage-n {
+    font-family: var(--mono); font-size: 13px; color: var(--ink-faint);
+    font-variant-numeric: tabular-nums; padding-top: 2px;
+  }
+  .stage h4 { margin: 0 0 6px; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .stage p { margin: 0 0 6px; font-size: 14.5px; color: var(--ink-soft); max-width: 78ch; }
+  .stage p:last-child { margin-bottom: 0; }
+  .stage .need {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.04em;
+    color: var(--steel); margin-top: 8px; display: block;
+  }
+
+  footer {
+    margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
+    font-family: var(--mono); font-size: 12px; color: var(--ink-faint);
+    display: flex; flex-wrap: wrap; gap: 8px 24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="plate">
+
+<header>
+  <p class="eyebrow">AppInsight · Protokol Kararı ve Sistem Künyesi</p>
+  <h1>Canlı Bağlantı Neden Gerekli</h1>
+  <p class="lede">
+    AppInsight, kullanıcı <strong>hâlâ o ekrandayken</strong> karar verip mesaj gösteren bir
+    platform. Bu sayfa sistemin künyesini ve mimarisini özetler, ardından asıl soruyu
+    yanıtlar: neden kalıcı bir WebSocket bağlantısı, ve bağlantının hangi aşamalarında
+    hangi mekanizmaya ihtiyaç duyuluyor.
+  </p>
+
+  <dl class="kunye">
+    <div><dt>Ürün</dt><dd>Mobil davranış → anlık aksiyon<br><span>uygulama içi mesajlaşma</span></dd></div>
+    <div><dt>İstemci</dt><dd>iOS SDK · Swift<br><span>SPM · iOS 15+ · sıfır bağımlılık</span></dd></div>
+    <div><dt>Sunucu</dt><dd>Java 21 · Spring Boot 3.5.6<br><span>4 servis</span></dd></div>
+    <div><dt>Yönetim</dt><dd>React 18 · Vite<br><span>web portal</span></dd></div>
+    <div><dt>Veri</dt><dd>PostgreSQL 15 · TimescaleDB · Redis 7<br><span>14 tablo</span></dd></div>
+    <div><dt>Yönetim API</dt><dd>52 REST ucu<br><span>+ 4 iç uç</span></dd></div>
+    <div><dt>Canlı kanal</dt><dd>WebSocket · 2 uç nokta<br><span>14 mesaj tipi</span></dd></div>
+  </dl>
+</header>
+
+<!-- ══ 1 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§1</span><h2>Sistem ne yapıyor</h2></div>
+
+  <p>
+    Klasik analitik ürünleri olayları <em>toplar ve sonradan raporlar</em>. Buradaki fark,
+    aynı olay akışının <strong>canlı değerlendirilip aksiyona çevrilmesi</strong>: karar
+    kullanıcı ekrandan ayrılmadan verilir ve mesaj o anki oturuma düşer.
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Adım</th><th>Ne oluyor</th><th class="mono">Örnek</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Gözlem</strong></td>
+        <td>SDK ekran görünme/kaybolma ve <strong>ekranda kalma süresi</strong> bildirir</td>
+        <td class="mono">birikim_hesaplama<br>dwell 10.000 ms</td>
+      </tr>
+      <tr>
+        <td><strong>Dış sinyal</strong></td>
+        <td>Bulut log'undan iş olayları ve servis hataları akar</td>
+        <td class="mono">katki_payi_tutari<br>value &lt; 2000</td>
+      </tr>
+      <tr>
+        <td><strong>Karar</strong></td>
+        <td><strong>Funnel</strong> — sıralı adımlardan oluşan davranış tanımı; adımlar süre ve koşul taşır</td>
+        <td class="mono">BES Düşük Katkı Payı<br>Yakalama</td>
+      </tr>
+      <tr>
+        <td><strong>Aksiyon</strong></td>
+        <td>Cihaza anlık banner / modal / toast; yönlendirme veya veri girişi taşıyabilir</td>
+        <td class="mono">insight_push</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="note">
+    Somut örnek: kullanıcı birikim hesaplama ekranında 1.300 TL katkı payı girip 10 saniye
+    beklerse, ona daha uygun bir plan öneren mesaj gösterilir. Karar saniyeler içinde
+    verilir; gecelik toplu iş ya da rapor yoktur.
+  </p>
+</section>
+
+<!-- ══ 2 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§2</span><h2>Mimari — WebSocket nerede duruyor</h2></div>
+
+  <figure>
+    <svg viewBox="0 0 900 340" role="img" aria-label="Mimari: iOS SDK ve web portal WebSocket ile realtime servisine bağlanır; realtime olayları Redis akışına yazar, worker tüketip funnel eşleştirir ve tetiklenince realtime'a geri çağrı yapar, o da açık bağlantıdan cihaza mesaj gönderir">
+      <defs>
+        <marker id="a-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="a-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#A03D28"/>
+        </marker>
+      </defs>
+
+      <!-- istemciler -->
+      <rect x="16" y="54" width="146" height="54" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="89" y="77" text-anchor="middle" font-size="13" fill="#7A6338">iOS SDK</text>
+      <text x="89" y="94" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.8">cihazda çalışır</text>
+
+      <rect x="16" y="150" width="146" height="54" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="89" y="173" text-anchor="middle" font-size="13" fill="#7A6338">Web Portal</text>
+      <text x="89" y="190" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.8">operatör ekranı</text>
+
+      <!-- realtime -->
+      <rect x="258" y="54" width="180" height="150" fill="none" stroke="#2B5C86" stroke-width="1.8"/>
+      <text x="348" y="80" text-anchor="middle" font-size="13.5" fill="#2B5C86" font-weight="600">realtime</text>
+      <text x="348" y="99" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#2B5C86" opacity="0.85">WS ağ geçidi</text>
+      <line x1="278" y1="112" x2="418" y2="112" stroke="#2B5C86" stroke-width="0.8" opacity="0.4"/>
+      <text x="348" y="132" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#2B5C86" opacity="0.85">açık bağlantı haritası</text>
+      <text x="348" y="149" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#2B5C86" opacity="0.85">cihaz → hangi ekranda</text>
+      <text x="348" y="166" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#2B5C86" opacity="0.85">teslimat motoru</text>
+      <text x="348" y="189" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.6">bellekte · tek replika</text>
+
+      <!-- WS bağlantıları: çift yönlü -->
+      <line x1="164" y1="72" x2="256" y2="72" stroke="#7A6338" stroke-width="1.5" marker-end="url(#a-ar)"/>
+      <line x1="256" y1="90" x2="164" y2="90" stroke="#A03D28" stroke-width="1.8" marker-end="url(#a-as)"/>
+      <text x="210" y="64" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#7A6338">olay</text>
+      <text x="210" y="106" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#A03D28">mesaj</text>
+
+      <line x1="164" y1="168" x2="256" y2="168" stroke="#7A6338" stroke-width="1.3" marker-end="url(#a-ar)"/>
+      <line x1="256" y1="186" x2="164" y2="186" stroke="#7A6338" stroke-width="1.3" marker-end="url(#a-ar)"/>
+      <text x="210" y="205" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#7A6338" opacity="0.8">canlı akış</text>
+
+      <text x="210" y="34" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#A03D28">WebSocket · çift yönlü</text>
+
+      <!-- akış + worker -->
+      <rect x="506" y="54" width="150" height="54" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="581" y="77" text-anchor="middle" font-size="12.5" fill="#7A6338">Redis akışı</text>
+      <text x="581" y="94" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.8">events · ext_events</text>
+
+      <rect x="506" y="150" width="150" height="54" fill="none" stroke="#2B5C86" stroke-width="1.5"/>
+      <text x="581" y="173" text-anchor="middle" font-size="12.5" fill="#2B5C86">funnel-worker</text>
+      <text x="581" y="190" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.8">eşleştirme</text>
+
+      <rect x="724" y="102" width="160" height="54" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="804" y="125" text-anchor="middle" font-size="12.5" fill="#7A6338">PostgreSQL</text>
+      <text x="804" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.8">TimescaleDB</text>
+
+      <line x1="440" y1="78" x2="504" y2="78" stroke="currentColor" stroke-width="1.3" marker-end="url(#a-ar)"/>
+      <text x="472" y="70" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="currentColor" opacity="0.6">yaz</text>
+      <line x1="581" y1="110" x2="581" y2="148" stroke="currentColor" stroke-width="1.3" marker-end="url(#a-ar)"/>
+      <line x1="658" y1="172" x2="722" y2="150" stroke="currentColor" stroke-width="1.2" marker-end="url(#a-ar)" opacity="0.7"/>
+
+      <path d="M 504 176 C 470 176 466 130 440 124" fill="none" stroke="#A03D28" stroke-width="1.8" marker-end="url(#a-as)"/>
+      <text x="472" y="200" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#A03D28">tetikleme</text>
+
+      <!-- alt bant -->
+      <rect x="16" y="252" width="868" height="66" fill="none" stroke="#A03D28" stroke-width="1.2"/>
+      <text x="34" y="274" font-family="ui-monospace,monospace" font-size="10" fill="#A03D28">KIRMIZI YOL — SUNUCUNUN KENDİ BAŞLATTIĞI İLETİŞİM</text>
+      <text x="34" y="294" font-size="12" fill="currentColor">Tetikleme kararı sunucuda doğar. Cihaz bir şey sormaz, istemez, beklemez —</text>
+      <text x="34" y="311" font-size="12" fill="currentColor">mesaj zaten açık duran bağlantıdan iner. WebSocket'in gerekçesi tam olarak bu ok.</text>
+    </svg>
+    <figcaption>
+      Pirinç oklar istemcinin başlattığı trafiği, kırmızı oklar sunucunun kendi başlattığı
+      iletişimi gösterir. Sistemin çekirdeği kırmızı yol: karar sunucuda doğuyor ve cihaza
+      <em>sorulmadan</em> ulaşması gerekiyor.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ══ 3 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§3</span><h2>Neden WebSocket — zaman penceresi</h2></div>
+
+  <p>
+    Karar tek başına yeterli değil; <strong>zamanında ulaşması</strong> gerekiyor. Aşağıdaki
+    şema tek bir ekran ziyaretini gerçek ölçekte gösteriyor. Mesajın işe yaradığı pencere
+    kullanıcının o ekranda kaldığı süre kadar — saniyelerle ölçülüyor.
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="Zaman ekseni: ekran 0. saniyede açılır, SDK 3, 10, 30 ve 60. saniyelerde süre bildirimi gönderir, funnel 10. saniyede tamamlanır ve mesaj yaklaşık 200 milisaniye sonra cihaza ulaşır; kullanıcı 45. saniyede ekrandan ayrılır. 30 saniyelik yoklama ile aynı mesaj 20 saniye geç kalırdı.">
+      <defs>
+        <marker id="t-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="t-sig" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#A03D28"/>
+        </marker>
+      </defs>
+
+      <!-- kullanıcı ekranda bandı -->
+      <rect x="60" y="54" width="600" height="26" fill="#E6EEF6" stroke="none"/>
+      <rect x="60" y="54" width="600" height="26" fill="none" stroke="#2B5C86" stroke-width="1"/>
+      <text x="360" y="72" text-anchor="middle" font-size="11.5" fill="#2B5C86">kullanıcı bu ekranda — mesajın işe yaradığı tek pencere</text>
+      <text x="60" y="46" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86">ekran açıldı</text>
+      <text x="660" y="46" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86">ekrandan ayrıldı</text>
+
+      <!-- eksen -->
+      <line x1="60" y1="120" x2="860" y2="120" stroke="currentColor" stroke-width="1.2" marker-end="url(#t-ar)"/>
+      <text x="866" y="124" font-family="ui-monospace,monospace" font-size="10" fill="currentColor" opacity="0.6">sn</text>
+
+      <!-- tikler: 0,3,10,30,45,60 -> x = 60 + sn*10 -->
+      <line x1="60" y1="114" x2="60" y2="126" stroke="currentColor" stroke-width="1.2"/>
+      <text x="60" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="currentColor">0</text>
+      <line x1="90" y1="114" x2="90" y2="126" stroke="currentColor" stroke-width="1"/>
+      <text x="90" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="currentColor">3</text>
+      <line x1="160" y1="114" x2="160" y2="126" stroke="currentColor" stroke-width="1"/>
+      <text x="160" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="currentColor">10</text>
+      <line x1="360" y1="114" x2="360" y2="126" stroke="currentColor" stroke-width="1"/>
+      <text x="360" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="currentColor">30</text>
+      <line x1="510" y1="114" x2="510" y2="126" stroke="currentColor" stroke-width="1"/>
+      <text x="510" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="currentColor">45</text>
+      <line x1="660" y1="114" x2="660" y2="126" stroke="currentColor" stroke-width="1"/>
+      <text x="660" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="currentColor">60</text>
+
+      <!-- dwell işaretleri -->
+      <circle cx="90" cy="120" r="4" fill="#7A6338"/>
+      <circle cx="160" cy="120" r="4" fill="#7A6338"/>
+      <circle cx="360" cy="120" r="4" fill="#7A6338"/>
+      <circle cx="660" cy="120" r="4" fill="#7A6338"/>
+      <text x="60" y="170" font-family="ui-monospace,monospace" font-size="10" fill="#7A6338">SDK süre bildirimleri — 3 · 10 · 30 · 60 sn</text>
+
+      <!-- tetikleme -->
+      <line x1="160" y1="120" x2="160" y2="212" stroke="#A03D28" stroke-width="1.6" marker-end="url(#t-sig)"/>
+      <rect x="120" y="214" width="190" height="42" fill="none" stroke="#A03D28" stroke-width="1.4"/>
+      <text x="215" y="232" text-anchor="middle" font-size="11.5" fill="#A03D28" font-weight="600">funnel tamamlandı</text>
+      <text x="215" y="248" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#A03D28">mesaj ~200 ms sonra ekranda</text>
+
+      <!-- polling karşılaştırma -->
+      <text x="60" y="288" font-family="ui-monospace,monospace" font-size="10" fill="currentColor" opacity="0.55">KARŞILAŞTIRMA — 30 SANİYEDE BİR YOKLAMA (HTTP POLLING)</text>
+      <line x1="60" y1="300" x2="860" y2="300" stroke="currentColor" stroke-width="0.8" opacity="0.3"/>
+      <circle cx="60" cy="300" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <circle cx="360" cy="300" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <circle cx="660" cy="300" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <line x1="160" y1="300" x2="356" y2="300" stroke="#A03D28" stroke-width="2.5"/>
+      <text x="370" y="304" font-family="ui-monospace,monospace" font-size="10" fill="#A03D28">20 sn geç — kullanıcı çoktan başka ekranda olabilir</text>
+    </svg>
+    <figcaption>
+      SDK süre bildirimlerini 3, 10, 30 ve 60. saniyelerde gönderir; örnekteki funnel 10
+      saniyelik bekleme koşuluyla o anda tamamlanır. Açık bağlantıda mesaj yaklaşık 200 ms
+      sonra ekranda olur. 30 saniyede bir yoklama yapılsaydı aynı mesaj en iyi ihtimalle
+      20 saniye gecikirdi — kullanıcı 25. saniyede ayrılmışsa hiç ulaşmazdı.
+    </figcaption>
+  </figure>
+
+  <h3>Alternatifler ve neyin bozulduğu</h3>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Yaklaşım</th><th>Neden yetersiz</th><th>Bedel</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>HTTP yoklama</strong><br><span class="chip sig">elenen</span></td>
+        <td>Mesaj ancak bir sonraki yoklamada görünür; pencere saniyelerle ölçülürken aralık saniyelerce</td>
+        <td>Kısaltılırsa pil ve sunucu yükü; uzatılırsa mesaj geç kalır</td>
+      </tr>
+      <tr>
+        <td><strong>Push bildirimi (APNs)</strong><br><span class="chip sig">elenen</span></td>
+        <td>Uygulama içi banner değil sistem bildirimi; kullanıcı izni gerekir, teslim süresi garanti değil</td>
+        <td>Kullanıcı uygulamanın <em>içindeyken</em> sistem bildirimi göndermek yanlış deneyim</td>
+      </tr>
+      <tr>
+        <td><strong>Sunucu olayları (SSE)</strong><br><span class="chip sig">elenen</span></td>
+        <td>Tek yönlü — ekran olayları için ayrıca HTTP gerekir; iki ayrı kanal, iki ayrı yaşam döngüsü</td>
+        <td>Cihazın o an hangi ekranda olduğu bilgisi bağlantıda taşınamaz</td>
+      </tr>
+      <tr>
+        <td><strong>WebSocket</strong><br><span class="chip steel">seçilen</span></td>
+        <td>Tek bağlantıda çift yön; sunucu istediği anda gönderebilir</td>
+        <td>Bağlantı durumu sunucuda tutulmalı — ölçekleme kısıtı doğuruyor (§6)</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <h4>Asıl gerekçe: bağlantının kendisi bir veri</h4>
+    <p>
+      Mesaj gönderilmeden önceki son denetim şu: <strong>cihaz şu anda izin verilen
+      ekranlardan birinde mi?</strong> Örneğin BES funnel'ı mesajı yalnız
+      <code class="k">SaleSavingsCalculationViewController</code> ya da
+      <code class="k">SaleFundProfileSelectionViewController</code> ekranındayken gösteriyor.
+    </p>
+    <p>
+      Bu bilgi ancak <em>açık bir bağlantı</em> üzerinde anlamlı. İstemci-sunucu arasında
+      kalıcı bir oturum olmasaydı "şu anda nerede" sorusunun cevabı olmazdı; en iyi ihtimalle
+      "en son şurada görülmüştü" bilinirdi. Yoklamayı hızlandırmak bu sorunu çözmez, çünkü
+      eksik olan tazelik değil, <strong>oturumun kendisi</strong>.
+    </p>
+  </div>
+</section>
+
+<!-- ══ 4 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§4</span><h2>Bağlantının aşamaları</h2></div>
+
+  <p>
+    Kalıcı bağlantı "aç ve unut" değil. Mobil ağlarda bağlantı sürekli kopar, uygulama arka
+    plana alınır, cihaz uyur. Her aşamada belirli bir mekanizma gerekiyor — aşağıdakilerin
+    hepsi üretimde karşılaşılmış durumlara karşılık geliyor.
+  </p>
+
+  <div class="stages">
+    <div class="stage">
+      <span class="stage-n">1</span>
+      <div>
+        <h4>El sıkışma</h4>
+        <p>
+          HTTP isteği WebSocket'e yükseltilir. SDK yükseltme başlıklarını <strong>açıkça</strong>
+          gönderir; aksi hâlde iOS HTTP/2 üzerinden WebSocket denemeye kalkıyor ve sunucu
+          tarafı bunu desteklemiyor.
+        </p>
+        <span class="need">ihtiyaç: protokol sürümünün sabitlenmesi</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-n">2</span>
+      <div>
+        <h4>Kimlik doğrulama ve oturum açılışı</h4>
+        <p>
+          İlk mesaj <code class="k">sdk_init</code>: API anahtarı, cihaz kimliği, oturum,
+          platform ve uygulama sürümü. Sunucu anahtarı ve paket kimliğini doğrular, cihaz ile
+          oturumu kaydeder, <code class="k">init_ok</code> ve yapılandırma döner.
+        </p>
+        <p>
+          Doğrulama başarısızsa sunucu <strong>sebebi bildirip bağlantıyı kapatmalı</strong>.
+          Sessizce yok sayarsa SDK yanıt bekler, yeniden bağlanma döngüsü de tetiklenmez —
+          bağlantı sessizce ölü kalır.
+        </p>
+        <span class="need">ihtiyaç: init_error + kapanış kodu</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-n">3</span>
+      <div>
+        <h4>Birikmiş mesajların boşaltılması</h4>
+        <p>
+          Cihaz çevrimdışıyken tetiklenen mesajlar <strong>24 saat</strong> kuyrukta bekler.
+          Oturum açılır açılmaz bu liste gönderilir; SDK her birini hedef ekranına gelindiğinde
+          gösterir.
+        </p>
+        <span class="need">ihtiyaç: pending_insights · 24 saat</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-n">4</span>
+      <div>
+        <h4>Sürekli akış</h4>
+        <p>
+          Ekran açılma/kapanma ve süre bildirimleri yukarı, mesaj ve yapılandırma güncellemeleri
+          aşağı akar. Trafik tek bağlantıda çift yönlü; her olay için yeni HTTP isteği
+          kurulmuyor.
+        </p>
+        <span class="need">ihtiyaç: çift yönlü, çerçeve tabanlı kanal</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-n">5</span>
+      <div>
+        <h4>Canlılık denetimi</h4>
+        <p>
+          TCP bağlantısı, karşı taraf sessizce kaybolduğunda (uçak modu, ağ değişimi, uygulamanın
+          öldürülmesi) hemen kapanmaz. İki taraf da <strong>30 saniyede bir</strong> yoklama
+          gönderir; sunucu bir bağlantıyı düşürmek için <strong>iki tur</strong> sessizlik bekler.
+        </p>
+        <p>
+          Tek turluk tolerans geçici ağ dalgalanmasında bağlantıyı koparırdı. Denetim hiç
+          olmasaydı ölü bağlantılar birikir ve gönderim sayıları şişerdi.
+        </p>
+        <span class="need">ihtiyaç: ping/pong · 30 sn · 2 tur tolerans</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-n">6</span>
+      <div>
+        <h4>Kopma ve yeniden bağlanma</h4>
+        <p>
+          SDK üstel geri çekilmeyle yeniden bağlanır: <strong>1, 2, 4, 8… saniye</strong>,
+          en fazla 60 saniyeye kadar. On denemeden sonra 60 saniyede bir pasif denemeye geçer —
+          sunucu uzun süre kapalıysa cihaz boşuna ısrar etmesin diye.
+        </p>
+        <span class="need">ihtiyaç: üstel geri çekilme · min(2ⁿ, 60 sn)</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-n">7</span>
+      <div>
+        <h4>Oturumun kapanması</h4>
+        <p>
+          Bağlantı kapandığında sunucu oturumu sonlandırır ve cihazı bağlantı haritasından
+          düşürür. Bu adım atlanırsa oturum süreleri hiç hesaplanamaz ve harita ölü kayıtlarla
+          dolar.
+        </p>
+        <span class="need">ihtiyaç: kapanışta oturum kapatma</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 5 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§5</span><h2>Protokol künyesi</h2></div>
+
+  <p>
+    Ham JSON; STOMP ya da benzeri bir üst protokol <strong>kullanılmıyor</strong>. Mesajlar
+    ilk alandaki <code class="k">type</code> değerine göre ayrılır.
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Yön</th><th class="mono">Mesaj tipleri</th><th class="num">Adet</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>SDK → sunucu</strong></td>
+        <td class="mono">sdk_init · screen_event · insight_action<br>insight_optout · member_register</td>
+        <td class="num mid">5</td>
+      </tr>
+      <tr>
+        <td><strong>Portal → sunucu</strong></td>
+        <td class="mono">subscribe</td>
+        <td class="num mid">1</td>
+      </tr>
+      <tr>
+        <td><strong>Sunucu → istemci</strong></td>
+        <td class="mono">init_ok · init_error · insight_push · pending_insights<br>force_clear_optout · data_push · config_update<br>subscribed · live_event</td>
+        <td class="num mid">8</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>İki uç nokta, iki farklı iş</h3>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th class="mono">Uç</th><th>Kim bağlanır</th><th>Ne taşır</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">/sdk</td><td>Mobil cihazlar</td><td>Ekran olayları yukarı, mesajlar aşağı</td></tr>
+      <tr><td class="mono">/portal</td><td>Operatör tarayıcısı</td><td>Canlı olay akışı — operatör davranışı gerçek zamanlı izler</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout warn">
+    <h4>Çerçeve tipi: binary</h4>
+    <p>
+      iOS SDK JSON'ı <strong>binary</strong> WebSocket çerçevesi olarak gönderiyor
+      (<code class="k">URLSessionWebSocketTask.Message.data</code>). Sunucu tarafı yalnız metin
+      çerçevesi kabul ederse el sıkışma başarılı görünür, ilk mesaj geldiğinde bağlantı kapanır
+      ve SDK sonsuz yeniden bağlanma döngüsüne girer — <strong>sunucu log'unda hiçbir iz
+      bırakmadan</strong>, çünkü mesaj işleyiciye hiç ulaşmaz.
+    </p>
+    <p>
+      Aynı sınıftan ikinci tuzak sıkıştırma: iOS el sıkışmada her zaman
+      <code class="k">permessage-deflate</code> ister. Sunucu kabul edip uygulamada sorun
+      çıkarırsa belirti birebir aynıdır. Her iki durum da üretimde yaşandı ve bu yüzden
+      protokol künyesine yazıldı.
+    </p>
+  </div>
+</section>
+
+<!-- ══ 6 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§6</span><h2>Bedeli ve sınırı</h2></div>
+
+  <p>
+    WebSocket kararının bir maliyeti var ve dürüstçe kaydedilmeli: <strong>bağlantı durumu
+    sunucuda tutuluyor</strong>.
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Konu</th><th>Bugünkü durum</th><th>Sınır</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Bağlantı haritası</strong></td>
+        <td>Servis belleğinde: cihaz → açık oturum, cihaz → o anki ekran</td>
+        <td>Servis yeniden başlayınca sıfırlanır; SDK yeniden bağlanır, kuyruk boşaltılır</td>
+      </tr>
+      <tr>
+        <td><strong>Ölçekleme</strong></td>
+        <td><span class="chip sig">tek replika</span></td>
+        <td>İkinci replikada bağlantı yalnız birinde olur, diğerinden yapılan gönderim ulaşmaz</td>
+      </tr>
+      <tr>
+        <td><strong>Çözüm hazır</strong></td>
+        <td>Gönderimler Redis yayın kanalına aktarılır, bağlantıya sahip replika iletir</td>
+        <td>Bağlantı sayısı bugünkü seviyede kaldığı sürece gerekmiyor</td>
+      </tr>
+      <tr>
+        <td><strong>Mesaj kaybı</strong></td>
+        <td><span class="chip steel">yok</span></td>
+        <td>Cihaz çevrimdışıysa 24 saatlik kuyruk; yeniden bağlanınca teslim edilir</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="note">
+    Diğer üç servis (yönetim API'si, olay işleyici, bulut log köprüsü) durumsuz olduğu için
+    yatay ölçeklenir. Kısıt yalnız canlı bağlantıyı tutan servise ait ve devreye alma zamanı
+    kapasite planına bağlanmalı.
+  </p>
+</section>
+
+<footer>
+  <span>AppInsight · Canlı bağlantı künyesi</span>
+  <span>WebSocket · ham JSON · 14 mesaj tipi · 2 uç nokta</span>
+  <span>ping 30 sn · kuyruk 24 sa · geri çekilme min(2ⁿ, 60 sn)</span>
+</footer>
+
+</div>
+</body>
+</html>

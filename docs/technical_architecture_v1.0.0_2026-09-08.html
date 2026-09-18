@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Path.IO Teknik Mimari</title>
+
+<style>
+  :root {
+    --ground: #F4F6F8;
+    --surface: #FFFFFF;
+    --sunken: #EDF0F4;
+    --ink: #131820;
+    --ink-soft: #4A5563;
+    --ink-faint: #7A8595;
+    --rule: #D8DDE4;
+    --rule-soft: #E8ECF0;
+
+    --steel: #2B5C86;
+    --steel-bg: #E6EEF6;
+    --brass: #7A6338;
+    --brass-bg: #F5EFE2;
+    --signal: #A03D28;
+    --signal-bg: #F8EAE6;
+    --ok: #3F6B4A;
+
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #11151B;
+      --surface: #191E26;
+      --sunken: #14181F;
+      --ink: #E3E7EC;
+      --ink-soft: #A8B2BE;
+      --ink-faint: #78838F;
+      --rule: #2C333D;
+      --rule-soft: #232931;
+
+      --steel: #7FB0DA;
+      --steel-bg: #17262F;
+      --brass: #C9B078;
+      --brass-bg: #2A2519;
+      --signal: #E08A72;
+      --signal-bg: #2E1E1A;
+      --ok: #7FB08C;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #11151B;
+    --surface: #191E26;
+    --sunken: #14181F;
+    --ink: #E3E7EC;
+    --ink-soft: #A8B2BE;
+    --ink-faint: #78838F;
+    --rule: #2C333D;
+    --rule-soft: #232931;
+
+    --steel: #7FB0DA;
+    --steel-bg: #17262F;
+    --brass: #C9B078;
+    --brass-bg: #2A2519;
+    --signal: #E08A72;
+    --signal-bg: #2E1E1A;
+    --ok: #7FB08C;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    margin: 0;
+    padding: 0 24px 96px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .plate { max-width: 1060px; margin: 0 auto; }
+
+  header { padding: 72px 0 40px; border-bottom: 2px solid var(--ink); }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-faint); margin: 0 0 20px;
+  }
+  h1 {
+    font-size: clamp(34px, 5.5vw, 56px); line-height: 1.04;
+    letter-spacing: -0.025em; font-weight: 700; margin: 0 0 20px; text-wrap: balance;
+  }
+  .lede { font-size: 19px; color: var(--ink-soft); max-width: 64ch; margin: 0; }
+
+  .metrics {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+    gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 40px 0 0;
+  }
+  .metric { background: var(--surface); padding: 20px 18px; }
+  .metric dt {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-faint); margin: 0 0 8px;
+  }
+  .metric dd {
+    margin: 0; font-size: 28px; font-weight: 650;
+    letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  }
+  .metric .unit { font-size: 14px; color: var(--ink-faint); font-weight: 400; }
+
+  section { padding: 56px 0 0; }
+  .sec-head {
+    display: flex; align-items: baseline; gap: 14px;
+    border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin-bottom: 28px;
+  }
+  .sec-num { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); letter-spacing: 0.08em; }
+  h2 { font-size: 25px; letter-spacing: -0.015em; font-weight: 650; margin: 0; text-wrap: balance; }
+  h3 { font-size: 17px; font-weight: 650; margin: 34px 0 12px; letter-spacing: -0.01em; }
+  p { max-width: 68ch; }
+  p.note { color: var(--ink-soft); font-size: 15px; }
+
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 15px;
+    background: var(--surface); border: 1px solid var(--rule);
+  }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint);
+    font-weight: 500; padding: 12px 14px; border-bottom: 1px solid var(--rule); white-space: nowrap;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 13px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  td.mid { vertical-align: middle; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.04em; padding: 2px 7px; border-radius: 2px; white-space: nowrap;
+  }
+  .chip.steel { background: var(--steel-bg); color: var(--steel); }
+  .chip.brass { background: var(--brass-bg); color: var(--brass); }
+  .chip.sig   { background: var(--signal-bg); color: var(--signal); }
+
+  figure {
+    margin: 28px 0; background: var(--surface); border: 1px solid var(--rule);
+    padding: 28px 24px 20px; overflow-x: auto;
+  }
+  figure svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  figcaption {
+    font-size: 14px; color: var(--ink-soft); margin-top: 20px; padding-top: 14px;
+    border-top: 1px solid var(--rule-soft); max-width: 72ch;
+  }
+
+  .spec {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
+    gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 22px 0;
+  }
+  .spec > div { background: var(--surface); padding: 16px 18px; }
+  .spec dt {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--ink-faint); margin-bottom: 7px;
+  }
+  .spec dd { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+  .spec dd strong { color: var(--ink); font-weight: 600; }
+
+  code.k {
+    font-family: var(--mono); font-size: 0.9em;
+    background: var(--sunken); padding: 1px 5px; border-radius: 2px;
+  }
+
+  ul.tight { max-width: 68ch; padding-left: 20px; }
+  ul.tight li { margin-bottom: 7px; }
+
+  .callout {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-left: 3px solid var(--signal); padding: 18px 20px; margin: 22px 0;
+  }
+  .callout h4 { margin: 0 0 8px; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .callout p { margin: 0 0 8px; font-size: 15px; color: var(--ink-soft); max-width: 76ch; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.neutral { border-left-color: var(--steel); }
+
+  footer {
+    margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
+    font-family: var(--mono); font-size: 12px; color: var(--ink-faint);
+    display: flex; flex-wrap: wrap; gap: 8px 24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="plate">
+
+<header>
+  <p class="eyebrow">Mimari Komite · Sistem Künyesi</p>
+  <h1>Path.IO Teknik Mimari</h1>
+  <p class="lede">
+    Mobil uygulamalardaki kullanıcı davranışını gerçek zamanlı izleyen, tanımlanmış
+    davranış örüntüleri gerçekleştiğinde kullanıcıya <strong>o an, uygulama içinde</strong>
+    mesaj gösteren olay güdümlü platform. Bu sayfa çalışan sistemin bileşenlerini,
+    teknoloji künyesini ve sözleşmelerini tanımlar.
+  </p>
+
+  <dl class="metrics">
+    <div class="metric"><dt>Çalışan servis</dt><dd>4</dd></div>
+    <div class="metric"><dt>REST ucu</dt><dd>52<span class="unit"> + 4 iç</span></dd></div>
+    <div class="metric"><dt>Tablo</dt><dd>14</dd></div>
+    <div class="metric"><dt>WS mesaj tipi</dt><dd>14</dd></div>
+    <div class="metric"><dt>Redis akışı</dt><dd>2<span class="unit"> · 3 grup</span></dd></div>
+  </dl>
+</header>
+
+<!-- ══ 1 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§1</span><h2>Sistemin işi</h2></div>
+
+  <p>
+    Klasik analitik ürünleri olayları <em>toplar ve sonradan raporlar</em>. Bu platformun
+    ayırt edici tarafı, aynı olay akışını <strong>canlı değerlendirip aksiyona çevirmesi</strong>:
+    kullanıcı hâlâ ekrandayken karar verilir ve mesaj o anki oturuma düşer.
+  </p>
+
+  <div class="spec">
+    <div>
+      <dt>Girdi</dt>
+      <dd>Mobil SDK'dan ekran görünme/kaybolma ve <strong>ekranda kalma süresi</strong>;
+      ayrıca Google Cloud Logging'den servis hataları ve iş akışı olayları.</dd>
+    </div>
+    <div>
+      <dt>Karar</dt>
+      <dd><strong>Funnel</strong> — sıralı adımlardan oluşan davranış tanımı. Adımlar
+      süre ve olay tipi koşulu taşıyabilir; her adımın ve akışın kendi zaman aşımı vardır.</dd>
+    </div>
+    <div>
+      <dt>Çıktı</dt>
+      <dd>Cihaza anlık <strong>banner, modal veya toast</strong>; yönlendirme, deeplink
+      ya da veri girişi aksiyonu taşıyabilir.</dd>
+    </div>
+    <div>
+      <dt>Yönetim</dt>
+      <dd>Web portal: funnel ve mesaj tanımı, cihaz/ekran envanteri, teslimat geçmişi
+      ve canlı olay akışı.</dd>
+    </div>
+  </div>
+
+  <p class="note">
+    Örnek: kullanıcı ödeme ekranında 30 saniyeden uzun kalıp geri dönerse — ya da bir
+    servis çağrısı hata döndürürse — o kullanıcıya yardım mesajı gösterilir. Karar
+    saniyeler içinde verilir; toplu iş ya da gecelik rapor yoktur.
+  </p>
+</section>
+
+<!-- ══ 2 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§2</span><h2>Çalışma topolojisi</h2></div>
+
+  <p>
+    Dört Spring Boot servisi, üç depolama teknolojisi ve iki istemci tipi. Servisler
+    <strong>veri sahipliğine göre</strong> ayrıldı: kalıcı yönetim verisi, olay tüketimi,
+    canlı bağlantı ve dış entegrasyon birbirinden bağımsız ölçeklenir.
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 900 430" role="img" aria-label="Topoloji: iOS SDK ve web portal istemcileri, admin, realtime, funnel-worker ve gcl-bridge servisleri, PostgreSQL, TimescaleDB ve Redis depolama katmanı, Google Cloud Pub/Sub dış kaynağı">
+      <defs>
+        <marker id="t-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="t-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2B5C86"/>
+        </marker>
+      </defs>
+
+      <!-- İstemciler -->
+      <text x="16" y="24" font-family="ui-monospace,monospace" font-size="10.5" fill="currentColor" opacity="0.55">İSTEMCİ</text>
+      <rect x="16" y="36" width="148" height="52" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <text x="90" y="58" text-anchor="middle" font-size="13" fill="currentColor">iOS SDK</text>
+      <text x="90" y="75" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.6">Swift · SPM · iOS 15+</text>
+
+      <rect x="16" y="104" width="148" height="52" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <text x="90" y="126" text-anchor="middle" font-size="13" fill="currentColor">Web Portal</text>
+      <text x="90" y="143" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.6">React 18 · Vite</text>
+
+      <!-- Dış kaynak -->
+      <text x="16" y="196" font-family="ui-monospace,monospace" font-size="10.5" fill="currentColor" opacity="0.55">DIŞ KAYNAK</text>
+      <rect x="16" y="208" width="148" height="52" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <text x="90" y="230" text-anchor="middle" font-size="13" fill="currentColor">Cloud Logging</text>
+      <text x="90" y="247" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.6">Pub/Sub aboneliği</text>
+
+      <!-- Servisler -->
+      <text x="252" y="24" font-family="ui-monospace,monospace" font-size="10.5" fill="#2B5C86">SERVİS · SPRING BOOT 3.5.6 / JAVA 21</text>
+      <rect x="252" y="36" width="214" height="52" fill="none" stroke="#2B5C86" stroke-width="1.6"/>
+      <text x="266" y="58" font-size="13.5" fill="#2B5C86" font-weight="600">realtime</text>
+      <text x="452" y="58" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" fill="#2B5C86">:3011</text>
+      <text x="266" y="75" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.85">WS ağ geçidi · teslimat motoru</text>
+
+      <rect x="252" y="104" width="214" height="52" fill="none" stroke="#2B5C86" stroke-width="1.6"/>
+      <text x="266" y="126" font-size="13.5" fill="#2B5C86" font-weight="600">admin</text>
+      <text x="452" y="126" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" fill="#2B5C86">:8080</text>
+      <text x="266" y="143" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.85">REST · yönetim ve raporlama</text>
+
+      <rect x="252" y="172" width="214" height="52" fill="none" stroke="#2B5C86" stroke-width="1.6"/>
+      <text x="266" y="194" font-size="13.5" fill="#2B5C86" font-weight="600">funnel-worker</text>
+      <text x="452" y="194" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" fill="#2B5C86">:8090</text>
+      <text x="266" y="211" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.85">olay tüketimi · funnel eşleştirme</text>
+
+      <rect x="252" y="240" width="214" height="52" fill="none" stroke="#2B5C86" stroke-width="1.6"/>
+      <text x="266" y="262" font-size="13.5" fill="#2B5C86" font-weight="600">gcl-bridge</text>
+      <text x="452" y="262" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" fill="#2B5C86">:8095</text>
+      <text x="266" y="279" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.85">Pub/Sub → akış normalizasyonu</text>
+
+      <!-- İstemci → servis okları -->
+      <line x1="166" y1="60" x2="250" y2="60" stroke="currentColor" stroke-width="1.3" marker-end="url(#t-ar)"/>
+      <text x="208" y="52" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="currentColor" opacity="0.65">WSS</text>
+      <line x1="166" y1="124" x2="250" y2="124" stroke="currentColor" stroke-width="1.3" marker-end="url(#t-ar)"/>
+      <text x="208" y="116" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="currentColor" opacity="0.65">HTTPS</text>
+      <path d="M 166 112 C 206 112 210 84 250 78" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#t-ar)"/>
+      <line x1="166" y1="234" x2="250" y2="262" stroke="currentColor" stroke-width="1.3" marker-end="url(#t-ar)"/>
+
+      <!-- Servisler arası -->
+      <path d="M 468 196 C 512 196 512 84 468 72" fill="none" stroke="#2B5C86" stroke-width="1.5" marker-end="url(#t-as)"/>
+      <text x="524" y="130" font-family="ui-monospace,monospace" font-size="10" fill="#2B5C86">Feign</text>
+      <text x="524" y="144" font-family="ui-monospace,monospace" font-size="9" fill="#2B5C86" opacity="0.7">tetikleme</text>
+
+      <!-- Depolama -->
+      <text x="614" y="24" font-family="ui-monospace,monospace" font-size="10.5" fill="#7A6338">DEPOLAMA</text>
+
+      <rect x="614" y="36" width="270" height="60" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="630" y="58" font-size="13" fill="#7A6338" font-weight="600">PostgreSQL 15</text>
+      <text x="630" y="76" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">13 tablo · yönetim ve teslimat kaydı</text>
+      <text x="630" y="90" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.7">kalıcı · işlemsel</text>
+
+      <rect x="614" y="112" width="270" height="60" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="630" y="134" font-size="13" fill="#7A6338" font-weight="600">TimescaleDB</text>
+      <text x="630" y="152" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">screen_events hypertable</text>
+      <text x="630" y="166" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.7">yüksek hacim · zaman serisi</text>
+
+      <rect x="614" y="188" width="270" height="104" fill="none" stroke="#7A6338" stroke-width="1.5"/>
+      <text x="630" y="210" font-size="13" fill="#7A6338" font-weight="600">Redis 7</text>
+      <text x="630" y="228" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">2 akış · 3 tüketici grubu</text>
+      <text x="630" y="244" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">funnel durumu · dedup · opt-out</text>
+      <text x="630" y="260" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">bekleyen mesaj kuyruğu · cache</text>
+      <text x="630" y="280" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.7">geçici · TTL yönetimli</text>
+
+      <line x1="468" y1="126" x2="612" y2="70" stroke="#7A6338" stroke-width="1" opacity="0.6" marker-end="url(#t-ar)"/>
+      <line x1="468" y1="188" x2="612" y2="142" stroke="#7A6338" stroke-width="1" opacity="0.6" marker-end="url(#t-ar)"/>
+      <line x1="468" y1="208" x2="612" y2="232" stroke="#7A6338" stroke-width="1" opacity="0.6" marker-end="url(#t-ar)"/>
+      <line x1="468" y1="266" x2="612" y2="252" stroke="#7A6338" stroke-width="1" opacity="0.6" marker-end="url(#t-ar)"/>
+      <line x1="468" y1="66" x2="612" y2="228" stroke="#7A6338" stroke-width="1" opacity="0.45" marker-end="url(#t-ar)"/>
+
+      <!-- Ölçekleme notu -->
+      <rect x="252" y="322" width="632" height="82" fill="none" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+      <text x="268" y="344" font-family="ui-monospace,monospace" font-size="10" fill="currentColor" opacity="0.6">ÖLÇEKLEME PROFİLİ</text>
+      <text x="268" y="365" font-size="11.5" fill="currentColor">admin · funnel-worker · gcl-bridge</text>
+      <text x="268" y="382" font-family="ui-monospace,monospace" font-size="10" fill="currentColor" opacity="0.7">durumsuz — yatay ölçeklenir</text>
+      <line x1="576" y1="336" x2="576" y2="392" stroke="currentColor" stroke-width="1" opacity="0.35"/>
+      <text x="596" y="365" font-size="11.5" fill="#A03D28">realtime</text>
+      <text x="596" y="382" font-family="ui-monospace,monospace" font-size="10" fill="#A03D28" opacity="0.9">bağlantı haritası bellekte — tek replika</text>
+    </svg>
+    <figcaption>
+      Kesikli oklar canlı olay yayınını, düz mavi ok servisler arası tetikleme çağrısını
+      gösterir. Üç servis durumsuz olduğu için yatay ölçeklenir; realtime, açık WebSocket
+      bağlantılarını bellekte tuttuğu için bugün tek replika çalışır (§7).
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ══ 3 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§3</span><h2>Teknoloji künyesi</h2></div>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Katman</th><th>Teknoloji</th><th class="mono">Sürüm</th><th>Seçim gerekçesi</th></tr></thead>
+    <tbody>
+      <tr><td>Çalışma zamanı</td><td>Java (LTS)</td><td class="mono">21</td><td>Kurumsal standart; sanal iş parçacıkları ileride WS ölçeklemesi için hazır</td></tr>
+      <tr><td>Uygulama çatısı</td><td>Spring Boot</td><td class="mono">3.5.6</td><td>Kurum içi operasyon ve izleme araçlarıyla uyum</td></tr>
+      <tr><td>Servisler arası</td><td>Spring Cloud OpenFeign</td><td class="mono">2025.0.0</td><td>Arayüz tabanlı çağrı; sözleşme derleme zamanında doğrulanıyor</td></tr>
+      <tr><td>HTTP</td><td>Spring Web MVC</td><td class="mono">—</td><td>İş yükü G/Ç ağırlıklı değil; reaktif yığının karmaşıklığı gereksiz</td></tr>
+      <tr><td>WebSocket</td><td>Spring WebSocket <span class="chip sig">STOMP değil</span></td><td class="mono">—</td><td>Mobil SDK düz JSON konuşuyor; STOMP kendi çerçevesini ekleyip protokolü kırardı</td></tr>
+      <tr><td>Kalıcı veri</td><td>Spring Data JPA + native SQL</td><td class="mono">—</td><td>Zaman serisi sorguları native; CRUD JPA</td></tr>
+      <tr><td>Bellek içi</td><td>Spring Data Redis (Lettuce)</td><td class="mono">—</td><td>Streams ack/pending semantiği elle yönetiliyor</td></tr>
+      <tr><td>Dış olay</td><td>Google Cloud Pub/Sub</td><td class="mono">—</td><td>Cloud Logging yönlendirmesinin doğal çıkışı</td></tr>
+      <tr><td>Derleme</td><td>Gradle · çok modüllü</td><td class="mono">—</td><td>JDK 21 toolchain otomatik indiriliyor; makinede kurulu olması gerekmiyor</td></tr>
+      <tr><td>Test</td><td>JUnit 5 · AssertJ · Mockito · Testcontainers</td><td class="mono">—</td><td>Veri eşlemesi gerçek şema göçlerine karşı doğrulanıyor</td></tr>
+      <tr><td>Mobil SDK</td><td>Swift · SPM</td><td class="mono">iOS 15+</td><td><strong>Sıfır üçüncü parti bağımlılık</strong> — ana uygulamaya bağımlılık taşımıyor</td></tr>
+      <tr><td>Portal</td><td>React · Vite · TanStack Query · Tailwind</td><td class="mono">18</td><td>Sunucu durumu önbelleği ve canlı akış aboneliği</td></tr>
+      <tr><td>Depolama</td><td>PostgreSQL · TimescaleDB · Redis</td><td class="mono">15 · 7</td><td>§4'te ayrıştırıldı</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ══ 4 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§4</span><h2>Veri mimarisi</h2></div>
+
+  <p>
+    Üç depolama teknolojisi <strong>farklı erişim profillerine</strong> hizmet ediyor;
+    ayrım maliyet değil, doğru araç kararı. Yönetim verisi işlemsel ve düşük hacimli;
+    ekran olayları çok yüksek hacimli ve zaman eksenli; akış durumu ise kısa ömürlü
+    ve mikrosaniye erişim gerektiriyor.
+  </p>
+
+  <h3>İlişkisel şema — 14 tablo</h3>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Küme</th><th class="mono">Tablolar</th><th>Rol</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Kimlik ve kapsam</strong></td><td class="mono">apps · app_members<br>devices · sessions</td><td>Uygulama kaydı ve API anahtarı, kayıtlı kullanıcı eşlemesi, cihaz envanteri, oturum yaşam döngüsü</td></tr>
+      <tr><td><strong>Katalog</strong></td><td class="mono">screens · deeplink_pages<br>payload_templates</td><td>Ekran envanteri, uygulama içi yönlendirme hedefleri, yeniden kullanılabilir mesaj şablonları</td></tr>
+      <tr><td><strong>Motor</strong></td><td class="mono">funnels · insights<br>insight_deliveries</td><td>Davranış tanımları, mesaj tanımları ve <strong>teslimat denetim kaydı</strong> (gösterim, etkileşim, tıklama zamanları)</td></tr>
+      <tr><td><strong>Dış entegrasyon</strong></td><td class="mono">integrations · gcl_queries<br>gcl_query_hits</td><td>Bulut sağlayıcı kimlik bilgileri, tanımlı log sorguları ve eşleşme kayıtları</td></tr>
+      <tr><td><strong>Zaman serisi</strong></td><td class="mono">screen_events</td><td>TimescaleDB <strong>hypertable</strong>, <code class="k">time</code> kolonu üzerinde bölümlenmiş</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Redis — anahtar aileleri ve yaşam süreleri</h3>
+  <p class="note">
+    Anahtar biçimleri ve TTL'ler <strong>sözleşme</strong> kabul ediliyor: dedup, opt-out ve
+    frekans denetiminin tamamı bu anahtarların varlığına dayanıyor.
+  </p>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Anahtar</th><th>İşlev</th><th class="mono">TTL</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">events:{appId}</td><td>SDK olay akışı — tüketici grupları <code class="k">matcher-main</code>, <code class="k">worker-main</code></td><td class="num mid">akış</td></tr>
+      <tr><td class="mono">ext_events:{appId}</td><td>Bulut log akışı — tüketici grubu <code class="k">gcl-matchers</code></td><td class="num mid">akış</td></tr>
+      <tr><td class="mono">funnel_state:{f}:{d}</td><td>Cihazın funnel içindeki adım konumu</td><td class="num mid">tamamlanınca silinir</td></tr>
+      <tr><td class="mono">funnel_visit_fired:…</td><td>Tekrar tetikleme engeli</td><td class="num mid">24 sa <span class="chip brass">session_once</span></td></tr>
+      <tr><td class="mono">insight_sent:{i}:{d}</td><td>Frekans penceresi</td><td class="num mid">mesaj ayarı</td></tr>
+      <tr><td class="mono">insight_optout:{i}:{d}</td><td>Kalıcı "bir daha gösterme"</td><td class="num mid">süresiz</td></tr>
+      <tr><td class="mono">pending_insight:{d}:{i}</td><td>Cihaz çevrimdışıyken bekleyen mesaj</td><td class="num mid">24 sa</td></tr>
+      <tr><td class="mono">funnels_cache:{appId}</td><td>Aktif funnel listesi</td><td class="num mid">60 sn</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout neutral">
+    <h4>Frekans ve opt-out neden ayrı iki anahtar</h4>
+    <p>
+      <strong>Frekans</strong> "bu mesajı 24 saatte en fazla bir kez göster" demek — süreli.
+      <strong>Opt-out</strong> kullanıcının "bunu bir daha görmek istemiyorum" kararı — kalıcı.
+      Tek anahtarda birleştirilseydi frekans penceresi dolduğunda kullanıcının kararı da
+      silinirdi. Ayrı tutulmaları bilinçli.
+    </p>
+  </div>
+</section>
+
+<!-- ══ 5 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§5</span><h2>Olay hattı</h2></div>
+
+  <p>
+    Ekran olayı doğrudan işlenmez; önce akışa yazılır. Bu, kalıcılaştırma ile
+    değerlendirmeyi birbirinden ayırır — biri yavaşlarsa diğeri durmaz. Aynı akışı
+    <strong>iki ayrı tüketici grubu</strong> okur ve her grup mesajların tamamını görür.
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="Olay hattı: SDK olayı realtime üzerinden Redis akışına yazılır, iki ayrı tüketici grubu aynı mesajların tümünü okur; worker-main TimescaleDB'ye yazar, matcher-main funnel değerlendirir ve tetiklenirse realtime'a çağrı yapar">
+      <defs>
+        <marker id="p-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="p-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2B5C86"/>
+        </marker>
+      </defs>
+
+      <rect x="16" y="106" width="120" height="54" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <text x="76" y="130" text-anchor="middle" font-size="12.5" fill="currentColor">iOS SDK</text>
+      <text x="76" y="147" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.65">screen_event</text>
+
+      <rect x="172" y="106" width="120" height="54" fill="none" stroke="#2B5C86" stroke-width="1.5"/>
+      <text x="232" y="130" text-anchor="middle" font-size="12.5" fill="#2B5C86">realtime</text>
+      <text x="232" y="147" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.8">WS ağ geçidi</text>
+
+      <rect x="328" y="98" width="140" height="70" fill="none" stroke="#7A6338" stroke-width="1.7"/>
+      <text x="398" y="122" text-anchor="middle" font-size="12.5" fill="#7A6338">Redis Stream</text>
+      <text x="398" y="139" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.9">events:{appId}</text>
+      <text x="398" y="156" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#7A6338" opacity="0.7">kalıcı · yeniden okunabilir</text>
+
+      <line x1="138" y1="133" x2="170" y2="133" stroke="currentColor" stroke-width="1.3" marker-end="url(#p-ar)"/>
+      <line x1="294" y1="133" x2="326" y2="133" stroke="currentColor" stroke-width="1.3" marker-end="url(#p-ar)"/>
+      <text x="310" y="124" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="currentColor" opacity="0.6">XADD</text>
+
+      <!-- iki grup -->
+      <line x1="470" y1="118" x2="536" y2="70" stroke="currentColor" stroke-width="1.4" marker-end="url(#p-ar)"/>
+      <line x1="470" y1="148" x2="536" y2="200" stroke="currentColor" stroke-width="1.4" marker-end="url(#p-ar)"/>
+
+      <rect x="538" y="42" width="180" height="56" fill="none" stroke="#2B5C86" stroke-width="1.5"/>
+      <text x="628" y="64" text-anchor="middle" font-size="12.5" fill="#2B5C86">kalıcılaştırma</text>
+      <text x="628" y="82" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.85">grup: worker-main</text>
+
+      <rect x="538" y="172" width="180" height="56" fill="none" stroke="#2B5C86" stroke-width="1.5"/>
+      <text x="628" y="194" text-anchor="middle" font-size="12.5" fill="#2B5C86">funnel eşleştirme</text>
+      <text x="628" y="212" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#2B5C86" opacity="0.85">grup: matcher-main</text>
+
+      <rect x="746" y="42" width="138" height="56" fill="none" stroke="#7A6338" stroke-width="1.4"/>
+      <text x="815" y="64" text-anchor="middle" font-size="12" fill="#7A6338">TimescaleDB</text>
+      <text x="815" y="82" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#7A6338" opacity="0.8">+ ekran/cihaz envanteri</text>
+
+      <rect x="746" y="172" width="138" height="56" fill="none" stroke="#2B5C86" stroke-width="1.4"/>
+      <text x="815" y="194" text-anchor="middle" font-size="12" fill="#2B5C86">tetikleme</text>
+      <text x="815" y="212" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#2B5C86" opacity="0.8">realtime'a çağrı</text>
+
+      <line x1="720" y1="70" x2="744" y2="70" stroke="currentColor" stroke-width="1.3" marker-end="url(#p-ar)"/>
+      <line x1="720" y1="200" x2="744" y2="200" stroke="#2B5C86" stroke-width="1.3" marker-end="url(#p-as)"/>
+
+      <!-- açıklama bandı -->
+      <text x="398" y="196" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">her grup mesajların</text>
+      <text x="398" y="210" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7A6338" opacity="0.85">TÜMÜNÜ alır</text>
+
+      <rect x="16" y="248" width="868" height="40" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+      <text x="32" y="264" font-family="ui-monospace,monospace" font-size="10" fill="currentColor" opacity="0.6">TESLİMAT GARANTİSİ</text>
+      <text x="32" y="280" font-size="11.5" fill="currentColor">En az bir kez — mesaj yalnız işlendikten sonra onaylanır; işleyici çökerse mesaj beklemede kalır ve yeniden alınır.</text>
+    </svg>
+    <figcaption>
+      Kalıcılaştırma ve değerlendirme aynı olayı bağımsız okur. Veritabanı yavaşladığında
+      funnel eşleştirmesi etkilenmez; tersi de geçerli. Akış diskte tutulduğu için bir
+      tüketici düşerse kaldığı yerden devam eder, olay kaybolmaz.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ══ 6 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§6</span><h2>Funnel motoru</h2></div>
+
+  <p>
+    Sistemin çekirdek fikri. Bir funnel, cihaz başına ilerleyen bir durum makinesidir:
+    her olay mevcut adımın koşullarıyla karşılaştırılır, uyarsa bir sonraki adıma geçilir.
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 900 260" role="img" aria-label="Funnel durum makinesi: adım adım ilerleme, adım zaman aşımı ve genel zaman aşımı sıfırlamaya, son adım tamamlanınca tetikleme ve dedup kaydına yol açar">
+      <defs>
+        <marker id="f-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="f-ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#A03D28"/>
+        </marker>
+        <marker id="f-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#3F6B4A"/>
+        </marker>
+      </defs>
+
+      <circle cx="46" cy="96" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <text x="46" y="130" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.7">boşta</text>
+
+      <rect x="98" y="70" width="130" height="52" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <text x="163" y="92" text-anchor="middle" font-size="12.5" fill="currentColor">Adım 1</text>
+      <text x="163" y="109" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.65">ekran + koşul</text>
+
+      <rect x="272" y="70" width="130" height="52" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <text x="337" y="92" text-anchor="middle" font-size="12.5" fill="currentColor">Adım 2</text>
+      <text x="337" y="109" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.65">süre ≥ eşik</text>
+
+      <rect x="446" y="70" width="130" height="52" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <text x="511" y="92" text-anchor="middle" font-size="12.5" fill="currentColor">Adım n</text>
+      <text x="511" y="109" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="currentColor" opacity="0.65">son adım</text>
+
+      <rect x="620" y="70" width="140" height="52" fill="none" stroke="#3F6B4A" stroke-width="1.7"/>
+      <text x="690" y="92" text-anchor="middle" font-size="12.5" fill="#3F6B4A" font-weight="600">tetiklendi</text>
+      <text x="690" y="109" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#3F6B4A" opacity="0.85">mesaj teslimatı</text>
+
+      <line x1="62" y1="96" x2="96" y2="96" stroke="currentColor" stroke-width="1.3" marker-end="url(#f-ar)"/>
+      <line x1="230" y1="96" x2="270" y2="96" stroke="currentColor" stroke-width="1.3" marker-end="url(#f-ar)"/>
+      <line x1="404" y1="96" x2="444" y2="96" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#f-ar)"/>
+      <line x1="578" y1="96" x2="618" y2="96" stroke="#3F6B4A" stroke-width="1.6" marker-end="url(#f-ao)"/>
+
+      <!-- durum silme + dedup -->
+      <line x1="690" y1="122" x2="690" y2="164" stroke="#3F6B4A" stroke-width="1.2" marker-end="url(#f-ao)"/>
+      <text x="704" y="152" font-family="ui-monospace,monospace" font-size="9.5" fill="#3F6B4A">funnel_state silinir</text>
+      <text x="704" y="168" font-family="ui-monospace,monospace" font-size="9.5" fill="#3F6B4A">visit_fired yazılır → tekrar engeli</text>
+
+      <!-- zaman aşımları -->
+      <path d="M 163 70 C 163 34 46 34 46 80" fill="none" stroke="#A03D28" stroke-width="1.2" marker-end="url(#f-ax)"/>
+      <path d="M 337 70 C 337 22 46 22 44 80" fill="none" stroke="#A03D28" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#f-ax)"/>
+      <text x="250" y="46" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#A03D28">adım zaman aşımı</text>
+      <text x="250" y="16" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#A03D28">genel zaman aşımı — akışın tamamı için</text>
+
+      <!-- kaynaklar -->
+      <rect x="16" y="196" width="868" height="52" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+      <text x="32" y="214" font-family="ui-monospace,monospace" font-size="10" fill="currentColor" opacity="0.6">ADIM KAYNAKLARI — TEK FUNNEL İÇİNDE KARIŞTIRILABİLİR</text>
+      <text x="32" y="234" font-size="11.5" fill="currentColor">SDK adımı: ekran adı + eşleşme tipi (tam / ön ek / düzenli ifade) + süre ve olay tipi koşulu</text>
+      <text x="470" y="234" font-size="11.5" fill="currentColor">Bulut log adımı: kategori, servis, hata kodu, tutar eşiği, serbest ifade</text>
+    </svg>
+    <figcaption>
+      İki bağımsız zaman aşımı katmanı var: adım bazlı (kullanıcı bu adımda ne kadar
+      bekleyebilir) ve akış geneli (funnel toplamda ne kadar sürebilir). İkisi de dolduğunda
+      durum sıfırlanır. Tetikleme anında durum kaydı hemen silinir ve tekrar engeli yazılır.
+    </figcaption>
+  </figure>
+
+  <div class="spec">
+    <div><dt>Adım kaynağı</dt><dd><strong>2</strong> — mobil SDK, bulut log</dd></div>
+    <div><dt>Ekran eşleşmesi</dt><dd><strong>3</strong> — tam, ön ek, düzenli ifade</dd></div>
+    <div><dt>Tetikleme modu</dt><dd><strong>2</strong> — oturumda bir kez, her ziyarette</dd></div>
+    <div><dt>Zaman aşımı</dt><dd><strong>2 katman</strong> — adım ve akış geneli</dd></div>
+  </div>
+
+  <h3>Hedefleme</h3>
+  <p>
+    Funnel eşleşmesi tek başına yetmez; mesajın gideceği kitle ayrıca daraltılabilir:
+    platform, işletim sistemi sürümü, uygulama sürümü, belirli cihaz listesi ve serbest
+    filtre ifadesi. Ek olarak <strong>gönderim anında cihazın hangi ekranda olduğu</strong>
+    kontrol edilebilir — kullanıcı ilgisiz bir ekrandayken mesaj gösterilmez.
+  </p>
+</section>
+
+<!-- ══ 7 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§7</span><h2>Teslimat sözleşmesi</h2></div>
+
+  <p>
+    Bir funnel tetiklendiğinde mesaj doğrudan gönderilmez. Dört denetimden geçer ve
+    <strong>her biri erken çıkış yapar</strong> — sıra davranışsal olarak anlamlıdır.
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th class="num">#</th><th>Denetim</th><th>Başarısızsa</th></tr></thead>
+    <tbody>
+      <tr><td class="num mono">1</td><td>Cihaz funnel hedef filtresine uyuyor mu</td><td>Sessizce düşer</td></tr>
+      <tr><td class="num mono">2</td><td>Kullanıcı bu mesajı kalıcı olarak reddetmiş mi</td><td>Sessizce düşer — kararı geçersiz kılan tek durum yönetici tarafından yapılan yeniden başlatma</td></tr>
+      <tr><td class="num mono">3</td><td>Frekans penceresi dolmuş mu</td><td>Pencere sonuna kadar bekler</td></tr>
+      <tr><td class="num mono">4</td><td>Cihaz izin verilen ekranlardan birinde mi</td><td>Kısa süreli yeniden deneme</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Cihaz çevrimdışıysa</h3>
+  <p>
+    Mesaj kaybolmaz: <strong>24 saatlik bir kuyruğa</strong> alınır ve cihaz yeniden
+    bağlandığında ilk el sıkışma sonrası boşaltılır. Bu, uygulamayı kapatmış ya da ağı
+    olmayan kullanıcının mesajı ertesi açılışta görmesini sağlar.
+  </p>
+
+  <h3>Denetim kaydı</h3>
+  <p>
+    Her teslimat <code class="k">insight_deliveries</code> tablosuna yazılır; gösterim,
+    etkileşim ve aksiyon tıklaması <strong>ayrı zaman damgalarıyla</strong> tutulur.
+    Kullanıcının mesajı nasıl kapattığı da kaydedilir — kendiliğinden kapanma, kullanıcı
+    kapatması, aksiyon tıklaması ve kalıcı ret birbirinden ayrılır.
+  </p>
+</section>
+
+<!-- ══ 8 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§8</span><h2>Arayüz sözleşmeleri</h2></div>
+
+  <h3>REST — 52 portal ucu, 4 iç uç</h3>
+  <p class="note">Biri hariç tümü <code class="k">/api/v1</code> ön ekli; sürümleme yol üzerinden. Sürüm bilgisi ucu bilinçli olarak prefix dışında — API sürümü atlarken de aynı adresten okunabilsin diye.</p>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Kaynak</th><th class="num">Uç</th><th>Kaynak</th><th class="num">Uç</th></tr></thead>
+    <tbody>
+      <tr><td>Funnel tanımları</td><td class="num mono">8</td><td>Bulut log sorguları</td><td class="num mono">6</td></tr>
+      <tr><td>Mesaj tanımları</td><td class="num mono">8</td><td>Cihazlar</td><td class="num mono">5</td></tr>
+      <tr><td>Uygulamalar</td><td class="num mono">6</td><td>Şablonlar</td><td class="num mono">5</td></tr>
+      <tr><td>Entegrasyonlar</td><td class="num mono">5</td><td>Yönlendirme hedefleri</td><td class="num mono">4</td></tr>
+      <tr><td>Ekranlar</td><td class="num mono">3</td><td>Üyeler</td><td class="num mono">1</td></tr>
+      <tr><td>Sürüm bilgisi <span class="chip brass">prefix dışı</span></td><td class="num mono">1</td><td><em>İç tetikleme ucu — yalnız servisler arası</em></td><td class="num mono">4</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>WebSocket — 14 mesaj tipi</h3>
+  <p class="note">
+    Ham JSON; ilk alan <code class="k">type</code>. İki uç nokta var: SDK bağlantıları ve
+    portal canlı akışı.
+  </p>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Yön</th><th class="mono">Mesaj tipleri</th><th class="num">Adet</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>SDK → sunucu</strong></td>
+        <td class="mono">sdk_init · screen_event · insight_action<br>insight_optout · member_register</td>
+        <td class="num mid">5</td>
+      </tr>
+      <tr>
+        <td><strong>Portal → sunucu</strong></td>
+        <td class="mono">subscribe</td>
+        <td class="num mid">1</td>
+      </tr>
+      <tr>
+        <td><strong>Sunucu → SDK / portal</strong></td>
+        <td class="mono">init_ok · insight_push · pending_insights<br>force_clear_optout · data_push · config_update<br>subscribed · live_event</td>
+        <td class="num mid">8</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout neutral">
+    <h4>Bağlantı canlılığı</h4>
+    <p>
+      Mobil ağlarda soket, karşı taraf kaybolduğunda hemen kapanmaz. Sunucu <strong>30
+      saniyede bir yoklama</strong> gönderir; bir cihazın düşmüş sayılması için <strong>iki
+      tur</strong> sessiz kalması gerekir. Tek turluk tolerans geçici ağ dalgalanmasında
+      bağlantıyı koparırdı; ölü bağlantıların birikmesi ise gönderim sayılarını şişirirdi.
+    </p>
+  </div>
+</section>
+
+<!-- ══ 9 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§9</span><h2>Dayanıklılık ve ölçekleme</h2></div>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Özellik</th><th>Bugünkü durum</th><th>Sınır</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Olay teslimatı</strong></td><td>En az bir kez; mesaj işlendikten sonra onaylanır</td><td>Yeniden işleme mümkün — funnel adımları bu varsayımla yazıldı</td></tr>
+      <tr><td><strong>Tüketici kurtarma</strong></td><td>Yeniden başlatmada sahipsiz mesajlar devralınır, ölü tüketiciler silinir</td><td>—</td></tr>
+      <tr><td><strong>admin / worker / bridge</strong></td><td><span class="chip steel">durumsuz</span> Yatay ölçeklenir</td><td>—</td></tr>
+      <tr><td><strong>realtime</strong></td><td><span class="chip sig">tek replika</span> Açık bağlantı haritası bellekte</td><td>İkinci replikada gönderim yanlış sürece düşer</td></tr>
+      <tr><td><strong>Servis yeniden başlatma</strong></td><td>SDK yeniden bağlanır, bekleyen mesajlar boşaltılır</td><td>Kısa kesinti; mesaj kaybı yok</td></tr>
+      <tr><td><strong>Akış birikimi</strong></td><td>Tüketici gecikmesi Redis üzerinden ölçülebiliyor</td><td><span class="chip sig">alarm yok</span> Kurulması gerekiyor</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <h4>Komite kararına açık: realtime ölçeklemesi</h4>
+    <p>
+      Açık WebSocket bağlantıları bugün servis belleğinde tutuluyor. Bu, tek replikada
+      en basit ve en hızlı çözüm; ancak yatay ölçeklemeyi engelliyor ve servis tek hata
+      noktası oluşturuyor.
+    </p>
+    <p>
+      Çözüm hazır ve bilinen: gönderimler <strong>Redis yayın kanalına</strong> aktarılır,
+      her replika kanalı dinler, bağlantıya sahip olan iletir. Bağlantı sayısı bugünkü
+      seviyede kaldığı sürece gerekmiyor — <strong>ne zaman devreye alınacağı kapasite
+      planına bağlanmalı</strong>.
+    </p>
+  </div>
+</section>
+
+<!-- ══ 10 ══ -->
+<section>
+  <div class="sec-head"><span class="sec-num">§10</span><h2>Güvenlik durumu</h2></div>
+
+  <p>
+    Bu bölüm mevcut durumu olduğu gibi tanımlar; komitenin karara bağlaması gereken
+    açık maddeler işaretlenmiştir.
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Alan</th><th>Durum</th><th>Not</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>SDK kimlik doğrulama</strong></td>
+        <td><span class="chip steel">var</span></td>
+        <td>Her bağlantı API anahtarı ile doğrulanıyor; uygulama pasifse bağlantı 401 ile reddediliyor</td>
+      </tr>
+      <tr>
+        <td><strong>Bulut kimlik bilgileri</strong></td>
+        <td><span class="chip steel">korumalı</span></td>
+        <td>Servis hesabı anahtarı REST yanıtlarında maskeleniyor; ham değer hiçbir uçtan dönmüyor</td>
+      </tr>
+      <tr>
+        <td><strong>Yönetim API kimlik doğrulama</strong></td>
+        <td><span class="chip sig">yok</span></td>
+        <td>Portal uçları kimlik doğrulaması olmadan çağrılabiliyor. Altyapı bileşeni mevcut ancak hiçbir uca bağlanmamış — <strong>kapatılması gereken en öncelikli açık</strong></td>
+      </tr>
+      <tr>
+        <td><strong>CORS</strong></td>
+        <td><span class="chip sig">açık</span></td>
+        <td>Tüm kaynaklara izin veriliyor. Portal alan adıyla sınırlanmalı</td>
+      </tr>
+      <tr>
+        <td><strong>Taşıma güvenliği</strong></td>
+        <td><span class="chip steel">altyapı</span></td>
+        <td>TLS sonlandırma ters vekil katmanında; uygulama düz HTTP dinliyor</td>
+      </tr>
+      <tr>
+        <td><strong>Kişisel veri</strong></td>
+        <td><span class="chip steel">sınırlı</span></td>
+        <td>Cihaz kimliği anonim üretiliyor; kayıtlı kullanıcı eşlemesi yalnız uygulama açıkça bildirdiğinde tutuluyor</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="note">
+    Yönetim API'sinin korumasız olması ve CORS'un açık bırakılması, sistemin iç ağda
+    çalıştığı varsayımıyla oluşmuş durumlar. Dış erişime açılacaksa ikisi de kurumsal
+    kimlik doğrulama ile kapatılmalı.
+  </p>
+</section>
+
+<footer>
+  <span>Path.IO · AppInsight Platformu</span>
+  <span>Java 21 · Spring Boot 3.5.6 · PostgreSQL 15 · TimescaleDB · Redis 7</span>
+  <span>4 servis · 14 tablo · 56 uç</span>
+</footer>
+
+</div>
+</body>
+</html>
