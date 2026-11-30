@@ -1,6 +1,6 @@
 # AppInsight Platform — CLAUDE.md
 
-Son güncelleme: 2026-04-28 | Backend: v1.0.0 | iOS SDK: v1.2.13 | API: v1
+Son güncelleme: 2026-11-30 | Backend: v1.0.0 | iOS SDK: v1.5.0 | API: v1
 
 ---
 
@@ -120,7 +120,7 @@ bash stop.sh && bash start.sh
 
 | Bileşen | Versiyon | Yöntem |
 |---------|----------|--------|
-| iOS SDK | **v1.2.13** | Git tag (`v1.x.y`) + SPM |
+| iOS SDK | **v1.5.0** | Git tag (`v1.x.y`) + SPM |
 | Backend | **v1.0.0** | `package.json` + git tag |
 | Web Portal | **v1.0.0** | `package.json` + git tag |
 | REST API | **v1** | `/api/v1/` prefix |
@@ -136,7 +136,7 @@ GET /api/version  →  { "api": "v1", "backend": "1.0.0", "env": "development" }
 ## iOS SDK
 
 **Repo:** `https://github.com/umutboz-agesa/app-insight-ios-sdk`
-**Mevcut:** v1.2.13 | Min iOS 15 | Swift 5.7+ | SPM | Sıfır bağımlılık
+**Mevcut:** v1.5.0 | Min iOS 15 | Swift 5.7+ | SPM | Sıfır bağımlılık
 
 ### Kritik Tasarım Kararları
 - `timeoutIntervalForRequest = 0` — WS bağlantısı 10s'de kopuyordu (v1.1.6 fix)
@@ -155,7 +155,11 @@ GET /api/version  →  { "api": "v1", "backend": "1.0.0", "env": "development" }
 | v1.1.9 | Banner countdown + progress bar |
 | v1.2.7 | action_clicked → local opt-out |
 | v1.2.12 | Redirect confirmation custom bottom sheet |
-| v1.2.13 | `rootVC.dismiss` → redirect delegate (mevcut) |
+| v1.2.13 | `rootVC.dismiss` → redirect delegate |
+| v1.3.0 | `target_screens` dizisi — bir insight birden çok ekranda |
+| v1.4.0 | `set_value` aksiyonu + member registry |
+| v1.4.3 | Aynı anda birden fazla aktif ekran takibi |
+| v1.5.0 | **SwiftUI `InsightBaseView` + `scenePhase`** (mevcut) |
 
 ---
 
