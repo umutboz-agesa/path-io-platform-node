@@ -409,7 +409,9 @@ function FilterPanel({
           }}
           className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
-          <option value="">ile başlayan</option>
+          {/* Boş operatör backend'de TAM EŞİTLİK demek (StepMatcher.versionCriterionMatches).
+              "ile başlayan" yazıyordu — önek karşılaştırması hiçbir katmanda yok. */}
+          <option value="">eşit (varsayılan)</option>
           <option value="=">eşit</option>
           <option value="!=">eşit değil</option>
           <option value="<">altında</option>
