@@ -409,6 +409,28 @@ export function IntegrationsPage() {
           <IntegrationCard icon="📊" name="Mixpanel"
             description="Mixpanel event stream'ini funnel engine'e bağla."
             integration={undefined} onConfigure={() => {}} comingSoon />
+
+          {/* ── Veri kaynakları — funnel'ı tetikleyecek sinyaller ──────────── */}
+          <IntegrationCard icon="🗄️" name="AS400 / CRM"
+            description="Müşteri ve poliçe verisini hedeflemede kullan; segment bazlı funnel tetikleme."
+            integration={undefined} onConfigure={() => {}} comingSoon />
+          <IntegrationCard icon="📈" name="Google Analytics"
+            description="GA event'lerini funnel adımı olarak kullan; web ve mobil davranışı birleştir."
+            integration={undefined} onConfigure={() => {}} comingSoon />
+          <IntegrationCard icon="💥" name="Crashlytics"
+            description="Çökme ve hata sinyallerini tetikleyici yap; sorun yaşayan kullanıcıya anında dönüş."
+            integration={undefined} onConfigure={() => {}} comingSoon />
+          <IntegrationCard icon="⚡" name="Firebase Performance"
+            description="Yavaş ekran ve ağ sinyallerini funnel adımı olarak kullan."
+            integration={undefined} onConfigure={() => {}} comingSoon />
+
+          {/* ── Hedef sistemler — tetikleme sonrası aksiyon ────────────────── */}
+          <IntegrationCard icon="☎️" name="Çağrı Merkezi"
+            description="Funnel tetiklendiğinde çağrı merkezine müşteri bağlamıyla kayıt düş."
+            integration={undefined} onConfigure={() => {}} comingSoon />
+          <IntegrationCard icon="🏷️" name="Satış & Kampanya"
+            description="Tetiklemeyi kampanya yönetimine ilet; teklif ve indirim akışını başlat."
+            integration={undefined} onConfigure={() => {}} comingSoon />
         </div>
       )}
 
