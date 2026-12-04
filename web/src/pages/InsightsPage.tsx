@@ -7,7 +7,7 @@ import { useDeeplinkPages } from '../api/deeplinkPages'
 import { useInsights, useCreateInsight, useUpdateInsight, useDeleteInsight, useSendInsight } from '../api/insights'
 import { useLatestGclQueryHit } from '../api/gclQueries'
 import { useMembers } from '../api/members'
-import type { Insight, CreateInsightInput, InsightTarget, InsightDisplay, InsightAction, PayloadTemplate, DeeplinkPage, FunnelStep, AppMember } from '../types/api'
+import type { Insight, CreateInsightInput, InsightTarget, InsightDisplay, InsightAction, PayloadTemplate, DeeplinkPage, FunnelStep, AppMember, InsightDeviceFilter, VersionOp } from '../types/api'
 import type { GclQueryHit } from '../api/gclQueries'
 
 // ── JSON Editor ───────────────────────────────────────────────────────────────
@@ -773,13 +773,21 @@ function InsightForm({
             { value: 'all', label: 'Tüm cihazlar' },
             { value: 'platform', label: 'Platform' },
             { value: 'device', label: 'Cihaz ID' },
+            { value: 'filter', label: 'Sürüm ölçütü' },
           ] as const).map(({ value, label }) => (
             <label key={value} className="flex items-center gap-1.5 text-sm cursor-pointer">
               <input
                 type="radio"
                 name="target"
                 checked={targetType === value}
-                onChange={() => setForm({ ...form, target: { type: value } as InsightTarget })}
+                onChange={() =>
+                  setForm({
+                    ...form,
+                    target: (value === 'filter'
+                      ? { type: 'filter', filter: { appVersionOp: '<', appVersion: '' } }
+                      : { type: value }) as InsightTarget,
+                  })
+                }
               />
               {label}
             </label>
@@ -805,6 +813,55 @@ function InsightForm({
             className="mt-2 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         )}
+
+        {targetType === 'filter' && (() => {
+          const f = (form.target as { type: 'filter'; filter?: InsightDeviceFilter })?.filter ?? {}
+          const patch = (next: Partial<InsightDeviceFilter>) =>
+            setForm({ ...form, target: { type: 'filter', filter: { ...f, ...next } } })
+          return (
+            <div className="mt-2 space-y-2">
+              <div className="flex gap-2 items-center flex-wrap">
+                <span className="text-sm text-gray-600 w-24">App sürümü</span>
+                <select
+                  value={f.appVersionOp ?? '<'}
+                  onChange={(e) => patch({ appVersionOp: e.target.value as VersionOp })}
+                  className="w-44 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="=">eşit</option>
+                  <option value="!=">eşit değil</option>
+                  <option value="<">altında</option>
+                  <option value="<=">altında veya eşit</option>
+                  <option value=">">üstünde</option>
+                  <option value=">=">üstünde veya eşit</option>
+                </select>
+                <input
+                  value={f.appVersion ?? ''}
+                  onChange={(e) => patch({ appVersion: e.target.value })}
+                  placeholder="3.9.1"
+                  className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex gap-2 items-center flex-wrap">
+                <span className="text-sm text-gray-600 w-24">Platform</span>
+                <select
+                  value={f.platform ?? ''}
+                  onChange={(e) => patch({ platform: (e.target.value || undefined) as 'ios' | 'android' | undefined })}
+                  className="w-44 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">farketmez</option>
+                  <option value="ios">iOS</option>
+                  <option value="android">Android</option>
+                </select>
+              </div>
+
+              <p className="text-xs text-gray-500">
+                Sürümler parça parça sayısal karşılaştırılır — 3.10.0, 3.9.0'dan büyüktür.
+                Boş bırakılan ölçüt uygulanmaz.
+              </p>
+            </div>
+          )
+        })()}
       </div>
 
       {/* Data Payload */}
@@ -991,6 +1048,13 @@ function InsightCard({
           <p className="text-xs text-gray-400 mt-1">
             Hedef: <span className="font-medium">{
               target.type === 'all' ? 'Tüm cihazlar' :
+              target.type === 'filter' ? (() => {
+                const f = (target as { type: 'filter'; filter?: InsightDeviceFilter }).filter ?? {}
+                const parts: string[] = []
+                if (f.appVersion) parts.push(`sürüm ${f.appVersionOp ?? ''} ${f.appVersion}`.trim())
+                if (f.platform) parts.push(f.platform)
+                return parts.length ? parts.join(' · ') : 'Sürüm ölçütü (boş)'
+              })() :
               target.type === 'platform' ? `Platform: ${(target as { type: 'platform'; platform: string }).platform}` :
               target.type === 'device' ? 'Belirli cihaz' : 'Çoklu cihaz'
             }</span>

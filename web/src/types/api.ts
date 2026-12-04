@@ -154,11 +154,24 @@ export type UpdateTemplateInput = Partial<CreateTemplateInput>
 
 // ── Insights ─────────────────────────────────────────────────────────────────
 
+/** Sürüm ölçütü operatörleri — funnel hedef filtreleriyle aynı mantık. */
+export type VersionOp = '=' | '!=' | '<' | '<=' | '>' | '>='
+
+export interface InsightDeviceFilter {
+  platform?: 'ios' | 'android'
+  /** Operatör verilmezse ön ek eşleşmesi ("3.6" → 3.6.x). */
+  appVersion?: string
+  appVersionOp?: VersionOp
+  osVersion?: string
+  osVersionOp?: VersionOp
+}
+
 export type InsightTarget =
   | { type: 'all' }
   | { type: 'platform'; platform: 'ios' | 'android' }
   | { type: 'device'; device_id: string }
   | { type: 'devices'; device_ids: string[] }
+  | { type: 'filter'; filter: InsightDeviceFilter }
 
 export interface InsightDisplay {
   style: 'banner' | 'modal' | 'toast'
