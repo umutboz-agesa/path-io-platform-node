@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   DndContext,
   PointerSensor,
@@ -17,6 +17,12 @@ import type { Screen, Funnel, FunnelStep, CreateFunnelInput, FunnelTargetFilter,
 import { useCreateFunnel, useUpdateFunnel } from '../../api/funnels'
 import { useGclQueries } from '../../api/gclQueries'
 import { useDevices } from '../../api/devices'
+import {
+  deviceModelDetail,
+  deviceModelName,
+  isRecentlyActive,
+  relativeTime,
+} from '../../utils/device'
 import { ScreenPalette } from './ScreenPalette'
 import { StepCard } from './StepCard'
 
@@ -330,13 +336,38 @@ function FilterPanel({
   const [deviceOpen, setDeviceOpen] = useState(false)
   const [deviceSearch, setDeviceSearch] = useState('')
 
-  const filteredDevices = deviceSearch.trim()
-    ? devices.filter(
-        (d: Device) =>
-          d.deviceId.toLowerCase().includes(deviceSearch.toLowerCase()) ||
-          d.model.toLowerCase().includes(deviceSearch.toLowerCase()),
-      )
-    : devices
+  // Seçili cihazlar ve son görülenler en üstte: test cihazını aramadan bulabilmek için.
+  const sortedDevices = useMemo(() => {
+    const selected = new Set(selectedDeviceIds)
+    return [...devices].sort((a: Device, b: Device) => {
+      const bySelection = Number(selected.has(b.deviceId)) - Number(selected.has(a.deviceId))
+      if (bySelection !== 0) {
+        return bySelection
+      }
+      return new Date(b.lastSeen ?? 0).getTime() - new Date(a.lastSeen ?? 0).getTime()
+    })
+  }, [devices, selectedDeviceIds])
+
+  // Arama modele, pazarlama adına, ID'ye ve sürümlere birden bakar — operatör hangisini
+  // hatırlıyorsa onunla bulsun.
+  const filteredDevices = useMemo(() => {
+    const term = deviceSearch.trim().toLowerCase()
+    if (!term) {
+      return sortedDevices
+    }
+    return sortedDevices.filter((d: Device) =>
+      [
+        d.deviceId,
+        d.model,
+        deviceModelName(d.model, d.platform),
+        d.appVersion,
+        d.osVersion,
+        d.platform,
+      ]
+        .filter(Boolean)
+        .some((field) => String(field).toLowerCase().includes(term)),
+    )
+  }, [sortedDevices, deviceSearch])
 
   const toggleDevice = (deviceId: string) => {
     const next = selectedDeviceIds.includes(deviceId)
@@ -433,7 +464,7 @@ function FilterPanel({
                 type="text"
                 value={deviceSearch}
                 onChange={(e) => setDeviceSearch(e.target.value)}
-                placeholder="Cihaz ara (model, ID)…"
+                placeholder="Cihaz ara (model, ID, sürüm)…"
                 className="w-full border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-400"
               />
             </div>
@@ -456,16 +487,19 @@ function FilterPanel({
               ) : (
                 filteredDevices.map((device: Device) => {
                   const checked = selectedDeviceIds.includes(device.deviceId)
+                  const modelName = deviceModelName(device.model, device.platform)
+                  const modelDetail = deviceModelDetail(device.model)
+                  const active = isRecentlyActive(device.lastSeen)
                   return (
                     <label
                       key={device.deviceId}
-                      className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 cursor-pointer"
+                      className="flex items-start gap-2 px-3 py-2 hover:bg-gray-50 cursor-pointer"
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleDevice(device.deviceId)}
-                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                        className="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                       />
                       <span
                         className={`text-xs px-1.5 py-0.5 rounded font-medium shrink-0 ${
@@ -476,9 +510,37 @@ function FilterPanel({
                       >
                         {device.platform === 'ios' ? 'iOS' : 'Android'}
                       </span>
-                      <span className="text-xs text-gray-700 font-medium truncate">{device.model || 'Unknown'}</span>
-                      <span className="text-xs text-gray-400 font-mono truncate ml-auto">
-                        {device.deviceId.slice(0, 8)}…
+
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5">
+                          {active && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
+                              title="Son 15 dakikada görüldü"
+                            />
+                          )}
+                          <span className="text-xs text-gray-800 font-medium truncate">
+                            {modelName}
+                          </span>
+                          {modelDetail && (
+                            <span className="text-[10px] text-gray-400 font-mono truncate">
+                              {modelDetail}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex items-center gap-2 text-[11px] text-gray-400">
+                          <span className="font-mono truncate">{device.deviceId.slice(0, 8)}…</span>
+                          {device.appVersion && <span>uyg. {device.appVersion}</span>}
+                          {device.osVersion && <span>OS {device.osVersion}</span>}
+                        </span>
+                      </span>
+
+                      <span
+                        className={`text-[11px] shrink-0 ml-auto ${
+                          active ? 'text-emerald-600' : 'text-gray-400'
+                        }`}
+                      >
+                        {relativeTime(device.lastSeen)}
                       </span>
                     </label>
                   )
