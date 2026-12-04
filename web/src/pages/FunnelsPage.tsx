@@ -159,8 +159,12 @@ function FunnelCard({
             </span>
             <span>⏳ Timeout: {Math.round(funnel.globalTimeoutMs / 60000)} dk</span>
             {funnel.targetFilter.platform && <span>📱 {funnel.targetFilter.platform.toUpperCase()}</span>}
-            {funnel.targetFilter.appVersion && <span>App: {funnel.targetFilter.appVersion}</span>}
-            {funnel.targetFilter.osVersion && <span>OS: {funnel.targetFilter.osVersion}</span>}
+            {funnel.targetFilter.appVersion && (
+              <span>App: {funnel.targetFilter.appVersionOp ?? '≈'} {funnel.targetFilter.appVersion}</span>
+            )}
+            {funnel.targetFilter.osVersion && (
+              <span>OS: {funnel.targetFilter.osVersionOp ?? '≈'} {funnel.targetFilter.osVersion}</span>
+            )}
             {funnel.startsAt && (
               <span className={new Date(funnel.startsAt) > now ? 'text-blue-400' : 'text-gray-400'}>
                 Başlangıç: {new Date(funnel.startsAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}

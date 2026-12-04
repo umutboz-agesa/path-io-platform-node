@@ -767,7 +767,11 @@ function InsightForm({
 
       {/* Target */}
       <div>
-        <label className="block text-xs font-medium text-gray-600 mb-2">Hedef</label>
+        <label className="block text-xs font-medium text-gray-600 mb-1">Hedef</label>
+        <p className="text-xs text-gray-500 mb-2">
+          Yalnız <strong>elle gönderimde</strong> geçerlidir. Bu insight bir funnel tarafından
+          tetikleniyorsa hedefleme funnel'ın kendi filtresinden yapılır.
+        </p>
         <div className="flex gap-4 flex-wrap">
           {([
             { value: 'all', label: 'Tüm cihazlar' },

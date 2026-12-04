@@ -303,8 +303,11 @@ export interface FunnelStep {
 
 export interface FunnelTargetFilter {
   platform?: 'ios' | 'android'
+  /** Operatör verilmezse ön ek eşleşmesi ("3.6" → 3.6.x). */
   osVersion?: string
+  osVersionOp?: VersionOp
   appVersion?: string
+  appVersionOp?: VersionOp
   filterExpression?: string
   deviceIds?: string[]
   allowedScreensOnPush?: string[]

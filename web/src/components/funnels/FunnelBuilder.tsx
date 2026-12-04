@@ -13,7 +13,7 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from '@dnd-kit/sortable'
-import type { Screen, Funnel, FunnelStep, CreateFunnelInput, FunnelTargetFilter, Device } from '../../types/api'
+import type { Screen, Funnel, FunnelStep, CreateFunnelInput, FunnelTargetFilter, Device, VersionOp } from '../../types/api'
 import { useCreateFunnel, useUpdateFunnel } from '../../api/funnels'
 import { useGclQueries } from '../../api/gclQueries'
 import { useDevices } from '../../api/devices'
@@ -366,6 +366,49 @@ function FilterPanel({
           ))}
         </div>
       </div>
+
+      {/* ── Sürüm ölçütü ──────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <label className="text-xs font-medium text-gray-500 shrink-0">App sürümü</label>
+        <select
+          value={filter.appVersionOp ?? ''}
+          onChange={(e) => {
+            const op = (e.target.value || undefined) as VersionOp | undefined
+            onChange({ ...filter, appVersionOp: op, appVersion: op ? filter.appVersion : filter.appVersion })
+          }}
+          className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <option value="">ile başlayan</option>
+          <option value="=">eşit</option>
+          <option value="!=">eşit değil</option>
+          <option value="<">altında</option>
+          <option value="<=">altında veya eşit</option>
+          <option value=">">üstünde</option>
+          <option value=">=">üstünde veya eşit</option>
+        </select>
+        <input
+          value={filter.appVersion ?? ''}
+          onChange={(e) => onChange({ ...filter, appVersion: e.target.value || undefined })}
+          placeholder="3.9.0"
+          className="w-28 border border-gray-300 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        {filter.appVersion && (
+          <button
+            type="button"
+            onClick={() => onChange({ ...filter, appVersion: undefined, appVersionOp: undefined })}
+            className="text-xs text-gray-400 hover:text-red-400"
+          >
+            Temizle
+          </button>
+        )}
+      </div>
+
+      {hasExpr && filter.appVersion && (
+        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          Aşağıdaki sorgu ifadesi doluyken <strong>yalnız o</strong> uygulanır — buradaki sürüm
+          ölçütü yok sayılır. Sürüm koşulunu ifadeye yazın: <code>appVersion &lt; "3.9.0"</code>
+        </p>
+      )}
 
       {/* ── Device picker ─────────────────────────────────────────────────── */}
       <div className="border border-gray-200 rounded-lg overflow-hidden">
