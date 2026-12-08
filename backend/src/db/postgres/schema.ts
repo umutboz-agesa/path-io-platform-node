@@ -62,6 +62,36 @@ export const devices = pgTable(
   }),
 )
 
+/**
+ * GA4/Firebase kimlik köprüsü — `device_id` ↔ GA `user_id` / `user_pseudo_id`.
+ *
+ * N:N: bir cihazda birden çok kullanıcı login olur, bir kullanıcının birden çok
+ * cihazı olur. Bu yüzden `devices` tablosuna kolon değil, ayrı tablo.
+ *
+ * Tekillik indeksi migration'da `COALESCE(analytics_user_id, '')` ile tanımlı —
+ * Drizzle ifade indeksi üretemediği için burada yok. Upsert yazarken
+ * `ON CONFLICT` hedefi elle verilmeli.
+ */
+export const deviceIdentities = pgTable(
+  'device_identities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    appId: uuid('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+    deviceId: text('device_id').notNull(),
+    /** GA BigQuery export'taki `user_id`. Yalnız login sonrası dolu. */
+    analyticsUserId: text('analytics_user_id'),
+    /** GA export'taki `user_pseudo_id` = Firebase `appInstanceID`. İlk açılıştan beri var. */
+    analyticsInstanceId: text('analytics_instance_id'),
+    firstSeen: timestamp('first_seen', { withTimezone: true }).notNull().defaultNow(),
+    lastSeen: timestamp('last_seen', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userIdx: index('device_identities_user_idx').on(table.appId, table.analyticsUserId),
+    instanceIdx: index('device_identities_instance_idx').on(table.appId, table.analyticsInstanceId),
+    deviceIdx: index('device_identities_device_idx').on(table.appId, table.deviceId, table.lastSeen),
+  }),
+)
+
 export const payloadTemplates = pgTable('payload_templates', {
   id: uuid('id').primaryKey().defaultRandom(),
   appId: uuid('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
@@ -275,6 +305,10 @@ export const screensRelations = relations(screens, ({ one, many }) => ({
 
 export const devicesRelations = relations(devices, ({ one }) => ({
   app: one(apps, { fields: [devices.appId], references: [apps.id] }),
+}))
+
+export const deviceIdentitiesRelations = relations(deviceIdentities, ({ one }) => ({
+  app: one(apps, { fields: [deviceIdentities.appId], references: [apps.id] }),
 }))
 
 export const funnelsRelations = relations(funnels, ({ one, many }) => ({

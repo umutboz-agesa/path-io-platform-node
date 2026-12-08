@@ -5,7 +5,7 @@ import { logger } from '../shared/logger'
 import { redis } from '../db/redis/client'
 import { db } from '../db/postgres/client'
 import { insightDeliveries, insights, appMembers } from '../db/postgres/schema'
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and, desc, sql } from 'drizzle-orm'
 import { sdkConnManager } from './sdkConnectionManager'
 import type { SdkIncomingMessage } from '../shared/types/ws.protocol'
 
@@ -82,6 +82,38 @@ export async function routeMessage(ws: WebSocket, raw: string | Buffer): Promise
             })
           logger.info({ appId: conn.appId, key, screen }, 'member_register recorded')
         }
+        break
+      }
+      case 'analytics_id': {
+        const conn = sdkConnManager.findBySocket(ws)
+        if (!conn) break
+        const { analytics_id, instance_id } = msg as unknown as {
+          analytics_id?: string
+          instance_id?: string
+        }
+        const analyticsId = analytics_id?.trim() || null
+        const instanceId = instance_id?.trim() || null
+        if (!analyticsId && !instanceId) break
+
+        // Raw SQL: tekillik indeksi COALESCE(analytics_user_id, '') ifadesi üzerinde
+        // tanımlı, Drizzle'ın onConflictDoUpdate'i ifade hedefi alamıyor.
+        //
+        // instance_id'de COALESCE: login öncesi satır yalnız instance_id taşır; login
+        // sonrası aynı cihaz için analytics_id'li AYRI satır açılır ve onun instance_id'si
+        // boş gelebilir. Boş değer doluyu ezmemeli.
+        //
+        // Logout'ta satır SİLİNMİYOR — GA sorgusu 3 ay geriye bakıyor, iki ay önceki bir
+        // user_id'yi cihaza çevirebilmek için eşleşmenin durması gerek. Logout yalnız SDK
+        // tarafında etkili, dolayısıyla last_seen bayatlar ve çözümleme en tazeyi seçer.
+        await db.execute(sql`
+          INSERT INTO device_identities
+            (id, app_id, device_id, analytics_user_id, analytics_instance_id, first_seen, last_seen)
+          VALUES (gen_random_uuid(), ${conn.appId}::uuid, ${conn.deviceId}, ${analyticsId}, ${instanceId}, now(), now())
+          ON CONFLICT (app_id, device_id, COALESCE(analytics_user_id, '')) DO UPDATE SET
+            analytics_instance_id = COALESCE(EXCLUDED.analytics_instance_id, device_identities.analytics_instance_id),
+            last_seen = now()
+        `)
+        logger.info({ deviceId: conn.deviceId, analyticsId, instanceId }, 'analytics_id recorded')
         break
       }
       default:

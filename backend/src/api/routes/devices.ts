@@ -28,9 +28,17 @@ export async function devicesRoutes(server: FastifyInstance) {
           `SELECT
              se.time, se.device_id, se.session_id, se.screen_name,
              se.event_type, se.duration_ms, se.platform, se.properties,
-             s.model, s.os_version, s.app_version
+             s.model, s.os_version, s.app_version, ident.analytics_user_id
            FROM screen_events se
            LEFT JOIN sessions s ON s.id = se.session_id
+           LEFT JOIN LATERAL (
+             SELECT di.analytics_user_id
+             FROM device_identities di
+             WHERE di.app_id = se.app_id AND di.device_id = se.device_id
+               AND di.analytics_user_id IS NOT NULL
+             ORDER BY di.last_seen DESC
+             LIMIT 1
+           ) ident ON true
            WHERE se.app_id = $1 AND se.device_id = $2
            ORDER BY se.time DESC
            LIMIT $3 OFFSET $4`,
@@ -44,9 +52,19 @@ export async function devicesRoutes(server: FastifyInstance) {
         `SELECT DISTINCT ON (se.device_id)
            se.time, se.device_id, se.session_id, se.screen_name,
            se.event_type, se.duration_ms, se.platform, se.properties,
-           s.model, s.os_version, s.app_version
+           s.model, s.os_version, s.app_version, ident.analytics_user_id
          FROM screen_events se
          LEFT JOIN sessions s ON s.id = se.session_id
+         -- Cihazın GA kimliği. N:N olduğu için LIMIT 1 ile EN TAZE eşleşme seçilir:
+         -- "bu cihazı en son kim kullandı" sorusunun cevabı.
+         LEFT JOIN LATERAL (
+           SELECT di.analytics_user_id
+           FROM device_identities di
+           WHERE di.app_id = se.app_id AND di.device_id = se.device_id
+             AND di.analytics_user_id IS NOT NULL
+           ORDER BY di.last_seen DESC
+           LIMIT 1
+         ) ident ON true
          WHERE se.app_id = $1
          ORDER BY se.device_id, se.time DESC`,
         [req.params.appId],

@@ -53,7 +53,25 @@ export interface MemberRegisterMessage {
   platform?: string
 }
 
-export type SdkInboundMessage = SdkInitMessage | ScreenEventMessage | InsightOptoutMessage | InsightActionMessage | MemberRegisterMessage
+/**
+ * GA4/Firebase kimlik köprüsü.
+ *
+ * `analytics_id`  → GA BigQuery export'taki `user_id` (Analytics.setUserID ile aynı
+ *                   değer). Yalnız login sonrası dolu.
+ * `instance_id`   → GA'daki `user_pseudo_id` (Firebase appInstanceID). İlk açılıştan
+ *                   beri var, login gerektirmez.
+ *
+ * İkisi de opsiyonel ama en az biri dolu olmalı; ikisi de boşsa mesaj yok sayılır.
+ */
+export interface AnalyticsIdMessage {
+  type: 'analytics_id'
+  api_key: string
+  device_id: string
+  analytics_id?: string
+  instance_id?: string
+}
+
+export type SdkInboundMessage = SdkInitMessage | ScreenEventMessage | InsightOptoutMessage | InsightActionMessage | MemberRegisterMessage | AnalyticsIdMessage
 export type SdkIncomingMessage = SdkInboundMessage
 
 // ─── Server → SDK ────────────────────────────────────

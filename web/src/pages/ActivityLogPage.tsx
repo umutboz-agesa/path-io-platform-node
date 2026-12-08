@@ -53,9 +53,11 @@ const COLUMNS: ColHeader[] = [
   { key: 'event_type',  label: 'Event' },
   { key: 'duration_ms', label: 'Süre', align: 'right' },
   { key: 'platform',    label: 'Platform' },
-  { key: null,          label: 'Model' },
-  { key: 'os_version',  label: 'OS' },
+  // Model ve OS tek kolonda: ikisi ayrı ayrı dar ve okunmuyordu, birleşince
+  // "hangi cihaz" sorusu tek bakışta cevaplanıyor.
+  { key: null,          label: 'Cihaz' },
   { key: 'app_version', label: 'App Ver.' },
+  { key: null,          label: 'AnalyticId' },
   { key: null,          label: 'Device ID' },
 ]
 
@@ -177,9 +179,20 @@ function ActivityTable({ rows, onSelectDevice }: TableProps) {
                   <td className="px-4 py-2.5"><EventBadge type={row.event_type} /></td>
                   <td className="px-4 py-2.5 text-right text-gray-500 whitespace-nowrap">{fmtDuration(row.duration_ms)}</td>
                   <td className="px-4 py-2.5"><PlatformBadge platform={row.platform} /></td>
-                  <td className="px-4 py-2.5 text-gray-600 whitespace-nowrap">{row.model || '—'}</td>
-                  <td className="px-4 py-2.5 text-gray-500 whitespace-nowrap">{row.os_version || '—'}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    {row.model || row.os_version ? (
+                      <>
+                        <span className="text-gray-700">{row.model || '—'}</span>
+                        {row.os_version && <span className="text-gray-400"> · {row.os_version}</span>}
+                      </>
+                    ) : <span className="text-gray-300">—</span>}
+                  </td>
                   <td className="px-4 py-2.5 text-gray-500 whitespace-nowrap">{row.app_version || '—'}</td>
+                  <td className="px-4 py-2.5">
+                    {row.analytics_user_id
+                      ? <CopyableId id={row.analytics_user_id} truncate={14} />
+                      : <span className="text-gray-300" title="Kullanıcı giriş yapmamış ya da SDK bu kimliği bildirmiyor">—</span>}
+                  </td>
                   <td className="px-4 py-2.5">
                     {row.device_id ? <CopyableId id={row.device_id} truncate={14} /> : <span className="text-gray-300">—</span>}
                   </td>

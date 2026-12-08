@@ -77,6 +77,12 @@ export interface ActivityLogEntry {
   model: string | null
   os_version: string | null
   app_version: string | null
+  /**
+   * Cihazın GA/Firebase kimliği (`Analytics.setUserID` ile aynı değer).
+   * Kullanıcı hiç giriş yapmadıysa veya SDK sürümü bunu bildirmiyorsa null.
+   * N:N olduğu için sunucu EN TAZE eşleşmeyi döndürür.
+   */
+  analytics_user_id: string | null
 }
 
 // ── Devices & Sessions ───────────────────────────────────────────────────────
